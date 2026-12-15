@@ -41,10 +41,10 @@ body {
   .card { @apply rounded-3xl border border-white/[0.06] bg-ink-800/80 backdrop-blur; }
   .card-pad { @apply p-5 md:p-6; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none; }
-  .btn-primary { @apply btn bg-brand-500 text-white hover:bg-brand-400 shadow-[0_8px_30px_-8px_rgba(123,97,255,0.7)]; }
-  .btn-mint { @apply btn bg-mint-500 text-ink-950 hover:bg-mint-400; }
-  .btn-ghost { @apply btn bg-white/[0.06] text-ink-100 hover:bg-white/[0.1]; }
-  .btn-danger { @apply btn bg-rose-500/15 text-rose-300 hover:bg-rose-500/25; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-brand-500 text-white hover:bg-brand-400 shadow-[0_8px_30px_-8px_rgba(123,97,255,0.7)]; }
+  .btn-mint { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-mint-500 text-ink-950 hover:bg-mint-400; }
+  .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-white/[0.06] text-ink-100 hover:bg-white/[0.1]; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-rose-500/15 text-rose-300 hover:bg-rose-500/25; }
   .btn-sm { @apply h-9 px-4 text-xs; }
   .input { @apply w-full h-12 rounded-2xl bg-ink-900/80 border border-white/[0.08] px-4 text-sm text-ink-100 placeholder:text-ink-400 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 transition; }
   .label { @apply block text-xs font-medium text-ink-300 mb-1.5; }
