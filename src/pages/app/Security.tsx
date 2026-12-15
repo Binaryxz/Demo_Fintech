@@ -100,7 +100,7 @@ function BioButton() {
   const supported = typeof window !== 'undefined' && 'PublicKeyCredential' in window
   return <button disabled={!supported} onClick={async () => {
     try {
-      await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Veltra Demo' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'demo', displayName: 'Demo' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { userVerification: 'preferred' }, timeout: 60000 } })
+      await navigator.credentials.create({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Veltra' }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'veltra-user', displayName: 'Veltra' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { userVerification: 'preferred' }, timeout: 60000 } })
       setOk(true); toast('ok', t('sec.passkeyOk'))
     } catch { toast('info', t('sec.passkeySim')); setOk(true) }
   }} className="btn-ghost btn-sm">{ok ? '✓ Passkey' : t('common.enable')}</button>

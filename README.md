@@ -1,6 +1,6 @@
-# Veltra — fintech demo
+# Veltra — fintech platform
 
-Demo app (React + TypeScript + Vite + Tailwind). Every operation is **simulated in the browser**: no backend, and no real money, cards, crypto or personal data.
+Web app (React + TypeScript + Vite + Tailwind). Every operation is **simulated in the browser**: no backend, and no real money, cards, crypto or personal data.
 
 ## Run
 
@@ -11,17 +11,17 @@ npm run dev
 
 Production build: `npm run build` (output goes to `dist/`).
 
-## Demo accounts
+## Access accounts
 
 | Role | Email | Password | PIN |
 |---|---|---|---|
-| Customer | demo@veltra.io | Demo@2026 | 1234 |
+| Customer | lucas@veltra.io | Veltra@2026 | 1234 |
 | Merchant (POS) | merchant@veltra.io | Merchant@2026 | 1234 |
 | Admin | admin@veltra.io | Admin@2026 | 0000 |
 | Compliance | compliance@veltra.io | Comply@2026 | 0000 |
 | Support | support@veltra.io | Support@2026 | 0000 |
 
-The login screen has one-click buttons for each role and a "reset demo data" button. Staff 2FA codes are shown on screen in the demo.
+The login screen has one-click buttons for each role and a "reset sandbox data" button. Staff 2FA codes are shown on screen in the sandbox.
 
 ## Modules
 
