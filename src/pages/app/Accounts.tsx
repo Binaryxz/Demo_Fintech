@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { Plus, Download, Landmark, Loader2, Check } from 'lucide-react'
+import { Plus, Download, Landmark, Loader2, Check, ArrowLeft } from 'lucide-react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMe } from './AppLayout'
 import { custBal, heldBal, userAssets, mutate, audit, A, postJournal } from '../../lib/store'
 import { useRates, convert } from '../../lib/rates'
@@ -33,7 +34,7 @@ export default function Accounts() {
   const { hide } = usePrefs()
   const [sel, setSel] = useState<Asset>('BRL')
   const [open, setOpen] = useState(false)
-  const [dep, setDep] = useState(false)
+  const nav = useNavigate()
   const assets = useMemo(() => userAssets(db, me.id), [db, me.id])
   const fiats = assets.filter((a) => !isCrypto(a.asset))
   const bal = custBal(db, me.id, sel)
@@ -54,7 +55,7 @@ export default function Accounts() {
   }
   return (
     <div className="fade-up">
-      <PageHeader title={t('nav.accounts')} sub={t('acct.sub')} right={<div className="flex gap-2"><button onClick={() => setOpen(true)} className="btn-ghost"><Plus size={16} />{t('acct.new')}</button><button onClick={() => setDep(true)} className="btn-primary"><Download size={16} />{t('act.add')}</button></div>} />
+      <PageHeader title={t('nav.accounts')} sub={t('acct.sub')} right={<div className="flex gap-2"><button onClick={() => setOpen(true)} className="btn-ghost"><Plus size={16} />{t('acct.new')}</button><button onClick={() => nav(`/app/add?asset=${sel}`)} className="btn-primary"><Download size={16} />{t('act.add')}</button></div>} />
       <div className="flex gap-3 overflow-x-auto pb-2 mb-6">
         {fiats.map((a) => (
           <button key={a.asset} onClick={() => setSel(a.asset)} className={`shrink-0 w-52 text-left rounded-3xl p-4 border transition cursor-pointer ${sel === a.asset ? 'border-brand-500 bg-brand-500/10' : 'border-white/5 bg-ink-800'}`}>
@@ -99,18 +100,20 @@ export default function Accounts() {
           ))}
         </div>
       </Modal>
-      <DepositModal open={dep} onClose={() => setDep(false)} initial={sel} />
     </div>
   )
 }
 
-export function DepositModal({ open, onClose, initial = 'BRL' }: { open: boolean; onClose: () => void; initial?: Asset }) {
+export function AddMoney() {
   const { t } = useT()
-  const { me, db } = useMe()
+  const { me } = useMe()
+  const nav = useNavigate()
+  const [qs] = useSearchParams()
+  const initial = (qs.get('asset') as Asset) || 'BRL'
   const [mode, setMode] = useState<'fiat' | 'crypto'>(isCrypto(initial) ? 'crypto' : 'fiat')
-  const [asset, setAsset] = useState<Asset>(initial)
-  const [crypto, setCrypto] = useState<Crypto>('USDT')
-  const [network, setNetwork] = useState(NETWORKS.USDT[0])
+  const [asset, setAsset] = useState<Asset>(isCrypto(initial) ? 'BRL' : initial)
+  const [crypto, setCrypto] = useState<Crypto>(isCrypto(initial) ? initial : 'USDT')
+  const [network, setNetwork] = useState(NETWORKS[isCrypto(initial) ? initial : 'USDT'][0])
   const [amount, setAmount] = useState('500')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -129,36 +132,45 @@ export function DepositModal({ open, onClose, initial = 'BRL' }: { open: boolean
       toast(tx.status === 'completed' ? 'ok' : 'info', tx.status === 'completed' ? t('dep.received') : t('dep.held'), fmtMoney(amt, mode === 'fiat' ? asset : crypto))
     } catch (e: any) { toast('err', t('err.' + e.message), e.reasons?.join(', ')) } finally { setBusy(false) }
   }
-  const close = () => { setDone(false); onClose() }
+  const cur = mode === 'fiat' ? asset : crypto
   return (
-    <Modal open={open} onClose={close} title={t('act.add')}>
-      <Tabs value={mode} onChange={(v) => { setMode(v); setDone(false) }} items={[{ v: 'fiat', label: t('dep.fiat') }, { v: 'crypto', label: t('dep.crypto') }]} />
-      {mode === 'fiat' ? (
-        <div className="mt-5 space-y-4">
-          <Field label={t('common.currency')}><select className="input" value={asset} onChange={(e) => setAsset(e.target.value as Asset)}>{FIATS.map((f) => <option key={f}>{f}</option>)}</select></Field>
-          <Field label={t('common.amount')}><input className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
-          {asset === 'BRL' ? (
-            <div className="rounded-2xl bg-white p-4 grid place-items-center"><QRCodeSVG value={pixPayload(me.pixKeys[0]?.value ?? me.email, me.name, 'SAO PAULO', amt, 'DEP' + me.id.slice(-6))} size={180} /></div>
-          ) : (
-            <div className="rounded-2xl bg-ink-900 p-4 text-xs">{Object.entries(accountDetails(me, asset as Fiat)).map(([k, v]) => <Row key={k} k={k.startsWith('acct.') ? t(k) : k} v={<span className="font-mono">{v}</span>} />)}</div>
+    <div className="fade-up max-w-5xl">
+      <button onClick={() => nav(-1)} className="flex items-center gap-2 text-sm text-ink-300 hover:text-white mb-4 cursor-pointer"><ArrowLeft size={16} />{t('common.back')}</button>
+      <PageHeader title={t('act.add')} sub={t('dep.pageSub')} right={<Tabs value={mode} onChange={(v) => { setMode(v); setDone(false) }} items={[{ v: 'fiat', label: t('dep.fiat') }, { v: 'crypto', label: t('dep.crypto') }]} />} />
+      <div className="grid lg:grid-cols-2 gap-6 items-start">
+        <div className="card card-pad space-y-4">
+          {mode === 'fiat' ? (<>
+            <Field label={t('common.currency')}><select className="input" value={asset} onChange={(e) => { setAsset(e.target.value as Asset); setDone(false) }}>{FIATS.map((f) => <option key={f} value={f}>{ASSET_META[f].flag} {f} · {ASSET_META[f].name}</option>)}</select></Field>
+            <Field label={t('common.amount')}><input className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
+            <Row k={t('tx.rail')} v={<b>{rail}</b>} />
+          </>) : (<>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('common.asset')}><select className="input" value={crypto} onChange={(e) => { const c = e.target.value as Crypto; setCrypto(c); setNetwork(NETWORKS[c][0]); setDone(false) }}>{CRYPTOS.map((c) => <option key={c} value={c}>{c === 'DEPIX' ? 'DePix' : c}</option>)}</select></Field>
+              <Field label={t('tx.network')}><select className="input" value={network} onChange={(e) => setNetwork(e.target.value)}>{NETWORKS[crypto].map((n) => <option key={n}>{n}</option>)}</select></Field>
+            </div>
+            <div className="text-xs text-amber-300">{t('dep.networkWarn', { a: crypto, n: network })}</div>
+            <Field label={t('dep.simAmount')}><input className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
+          </>)}
+          {mode === 'fiat' && <p className="text-xs text-ink-400">{t('dep.simInfo', { r: rail })}</p>}
+          {done ? <div className="flex items-center justify-center gap-2 text-mint-400 font-semibold py-3"><Check />{t('dep.received')} · {fmtMoney(amt, cur)}</div> : (
+            <button disabled={busy || amt <= 0} onClick={simulate} className="btn-primary w-full h-12">{busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('dep.simulate')}</button>
           )}
-          <p className="text-xs text-ink-400">{t('dep.simInfo', { r: rail })}</p>
         </div>
-      ) : (
-        <div className="mt-5 space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label={t('common.asset')}><select className="input" value={crypto} onChange={(e) => { const c = e.target.value as Crypto; setCrypto(c); setNetwork(NETWORKS[c][0]) }}>{CRYPTOS.map((c) => <option key={c}>{c}</option>)}</select></Field>
-            <Field label={t('tx.network')}><select className="input" value={network} onChange={(e) => setNetwork(e.target.value)}>{NETWORKS[crypto].map((n) => <option key={n}>{n}</option>)}</select></Field>
-          </div>
-          <div className="rounded-2xl bg-white p-4 grid place-items-center"><QRCodeSVG value={addr} size={170} /></div>
-          <div className="rounded-xl bg-ink-900 p-3 font-mono text-[11px] break-all flex justify-between gap-2">{addr}<Copy text={addr} /></div>
-          <div className="text-xs text-amber-300">{t('dep.networkWarn', { a: crypto, n: network })}</div>
-          <Field label={t('dep.simAmount')}><input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
+        <div className="card card-pad">
+          {mode === 'fiat' && asset === 'BRL' ? (<>
+            <div className="font-bold mb-4">PIX</div>
+            <div className="rounded-2xl bg-white p-4 grid place-items-center"><QRCodeSVG value={pixPayload(me.pixKeys[0]?.value ?? me.email, me.name, 'SAO PAULO', amt, 'DEP' + me.id.slice(-6))} size={200} /></div>
+            <div className="mt-4 text-xs">{Object.entries(accountDetails(me, 'BRL')).map(([k, v]) => <Row key={k} k={k.startsWith('acct.') ? t(k) : k} v={<span className="font-mono">{v}</span>} />)}</div>
+          </>) : mode === 'fiat' ? (<>
+            <div className="font-bold mb-4">{t('acct.details')} · {asset}</div>
+            <div className="text-sm">{Object.entries(accountDetails(me, asset as Fiat)).map(([k, v]) => <Row key={k} k={k.startsWith('acct.') ? t(k) : k} v={<span className="font-mono flex items-center gap-2">{v}<Copy text={String(v)} /></span>} />)}</div>
+          </>) : (<>
+            <div className="font-bold mb-4">{t('cr.receive')} {crypto === 'DEPIX' ? 'DePix' : crypto} · {network}</div>
+            <div className="rounded-2xl bg-white p-4 grid place-items-center"><QRCodeSVG value={addr} size={200} /></div>
+            <div className="mt-4 rounded-xl bg-ink-900 p-3 font-mono text-[11px] break-all flex justify-between gap-2">{addr}<Copy text={addr} /></div>
+          </>)}
         </div>
-      )}
-      {done ? <div className="mt-5 flex items-center justify-center gap-2 text-mint-400 font-semibold"><Check />{t('dep.received')}</div> : (
-        <button disabled={busy || amt <= 0} onClick={simulate} className="btn-mint w-full mt-5">{busy ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}{t('dep.simulate')}</button>
-      )}
-    </Modal>
+      </div>
+    </div>
   )
 }

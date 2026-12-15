@@ -1,4 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
+import PayPage from './pages/PayPage'
+import { AddMoney } from './pages/app/Accounts'
 import type { ReactNode } from 'react'
 import { useSession } from './lib/auth'
 import { findUser, useDB } from './lib/store'
@@ -59,9 +61,11 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/kyc" element={<Kyc />} />
+        <Route path="/pay/:id" element={<PayPage />} />
         <Route path="/app" element={<Guard><AppLayout /></Guard>}>
           <Route index element={<Home />} />
           <Route path="accounts" element={<Accounts />} />
+          <Route path="add" element={<AddMoney />} />
           <Route path="payments" element={<Payments />} />
           <Route path="exchange" element={<Exchange />} />
           <Route path="crypto" element={<CryptoPage />} />

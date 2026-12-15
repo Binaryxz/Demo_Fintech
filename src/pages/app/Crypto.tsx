@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useMemo, useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, ShieldCheck, AlertTriangle, BookUser } from 'lucide-react'
 import { useMe } from './AppLayout'
@@ -8,7 +9,6 @@ import { CRYPTOS, FIATS, NETWORKS, ASSET_META, type Crypto, type Fiat } from '..
 import { exchange, quoteFx, sendCrypto, networkFee } from '../../lib/engine'
 import { useRates, convert, change24h } from '../../lib/rates'
 import { TxList } from '../../components/Tx'
-import { DepositModal } from './Accounts'
 import { addressRisk } from '../../lib/compliance'
 import { validAddress } from '../../lib/validators'
 import { COUNTRIES } from '../../lib/assets'
@@ -22,7 +22,7 @@ export default function CryptoPage() {
   const [fiat, setFiat] = useState<Fiat>('BRL')
   const [amount, setAmount] = useState('500')
   const [send, setSend] = useState(false)
-  const [recv, setRecv] = useState(false)
+  const nav = useNavigate()
   const step = useStepUp()
   const amt = +amount || 0
   const from = side === 'buy' ? fiat : sel
@@ -42,7 +42,7 @@ export default function CryptoPage() {
   const ch = change24h(sel, r)
   return (
     <div className="fade-up">
-      <PageHeader title={t('nav.crypto')} sub={t('cr.sub')} right={<div className="flex gap-2"><button onClick={() => setRecv(true)} className="btn-ghost"><ArrowDownLeft size={16} />{t('cr.receive')}</button><button onClick={() => setSend(true)} className="btn-ghost"><ArrowUpRight size={16} />{t('cr.send')}</button></div>} />
+      <PageHeader title={t('nav.crypto')} sub={t('cr.sub')} right={<div className="flex gap-2"><button onClick={() => nav(`/app/add?asset=${sel}`)} className="btn-ghost"><ArrowDownLeft size={16} />{t('cr.receive')}</button><button onClick={() => setSend(true)} className="btn-ghost"><ArrowUpRight size={16} />{t('cr.send')}</button></div>} />
       <div className="grid xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 space-y-6">
           <div className="card card-pad">
@@ -94,7 +94,6 @@ export default function CryptoPage() {
         </div>
       </div>
       <SendCrypto open={send} onClose={() => setSend(false)} initial={sel} />
-      <DepositModal open={recv} onClose={() => setRecv(false)} initial={sel} />
       {step.el}
     </div>
   )

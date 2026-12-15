@@ -114,7 +114,7 @@ export function seedBase(): DB {
   })
 
   const merchant: Merchant = {
-    id: uid('mch'), ownerId: merchantU.id, name: 'Café Aurora', taxId: '12345678000195', mcc: '5814', settlementAsset: 'USDT', createdAt: Date.now() - 180 * DAY, status: 'active',
+    id: uid('mch'), ownerId: merchantU.id, name: 'Café Aurora', taxId: '12345678000195', mcc: '5814', settlementAsset: 'USDT', settlementNetwork: 'Tron (TRC-20)', createdAt: Date.now() - 180 * DAY, status: 'active',
     terminals: [
       { id: uid('trm'), serial: 'VLT-P9-00' + randomHex(3).toUpperCase(), model: 'Veltra Pay P9 (Android POS)', status: 'online', location: 'Loja Oscar Freire', lastSeen: Date.now() },
       { id: uid('trm'), serial: 'VLT-M3-00' + randomHex(3).toUpperCase(), model: 'Veltra Pay Mini M3', status: 'online', location: 'Quiosque Shopping JK', lastSeen: Date.now() - 600_000 },
@@ -140,7 +140,7 @@ export function seedBase(): DB {
         SWIFT: { fixedUSD: 70, pct: 0 }, SWIFT_USD: { fixedUSD: 50, pct: 0 }, SWIFT_EUR: { fixedUSD: 50, pct: 0 },
       },
       ramp: { onPct: 0.9, offPct: 0.9, minUSD: 1 },
-      pos: { mdrPix: 0.49, mdrCrypto: 0.89, mdrCard: 1.99, conversionPct: 0.3 },
+      pos: { mdrPix: 0.49, mdrDebit: 0.99, mdrCredit: 2.49, mdrInstallment: 1.19, conversionPct: 0.3 },
       card: { intlFxPct: 0, atmFreeUSD: 200, atmPct: 2, cryptoCardPct: 1, physicalIssueUSD: 6.99, cryptoIssueUSD: 10, topUpPct: 3, monthlyUSD: 2 },
       network: { Bitcoin: 2.5, Lightning: 0.01, Ethereum: 3, 'Ethereum (ERC-20)': 4, Arbitrum: 0.2, Base: 0.1, Polygon: 0.1, Solana: 0.05, 'Tron (TRC-20)': 1, 'BNB Smart Chain (BEP-20)': 0.3, Stellar: 0.01, 'Liquid Network': 0.05 },
       plans: { standard: 0, plus: 3.99, premium: 9.99, metal: 16.99 },
@@ -231,10 +231,10 @@ export function populate() {
   })
   // merchant POS history
   const m = getDB().merchants[0]
-  const methods = ['PIX', 'USDT', 'PIX', 'DEPIX', 'USDC', 'PIX', 'CARD', 'PIX'] as const
+  const methods = ['PIX', 'DEBIT', 'PIX', 'CREDIT', 'DEBIT', 'PIX', 'CREDIT', 'PIX'] as const
   for (let k = 0; k < 24; k++) {
     const method = methods[k % methods.length]
-    const c = createCharge(m.id, m.terminals[k % 2].id, Math.round((18 + Math.random() * 260) * 100) / 100, method, method === 'USDT' ? 'Tron (TRC-20)' : method === 'USDC' ? 'Base' : method === 'DEPIX' ? 'Liquid Network' : undefined)
+    const c = createCharge(m.id, m.terminals[k % 2].id, Math.round((18 + Math.random() * 260) * 100) / 100, method, { installments: method === 'CREDIT' && k % 3 === 0 ? 3 : 1 })
     mutate((dd) => { const i = dd.charges.findIndex((x) => x.id === c.id); dd.charges[i] = { ...dd.charges[i], createdAt: t(k * 0.6) } })
     if (k % 9 !== 4) settleCharge(c.id, t(k * 0.6) + 40_000)
     else mutate((dd) => { const i = dd.charges.findIndex((x) => x.id === c.id); dd.charges[i] = { ...dd.charges[i], status: 'expired' } })
