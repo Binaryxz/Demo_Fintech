@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, ShieldCheck, User, Store, ShieldAlert, Crown, RotateCcw, Headphones } from 'lucide-react'
-import { Logo, Field, toast } from '../../components/ui'
-import LangSwitch from '../../components/LangSwitch'
+import { Eye, EyeOff, User, Store, ShieldAlert, Crown, RotateCcw, Headphones, ChevronDown } from 'lucide-react'
+import { toast } from '../../components/ui'
+import { OnboardShell, OTitle, OButton, OInput } from '../../components/Onboard'
 import { useT } from '../../lib/i18n'
 import { check2FA, checkPassword } from '../../lib/auth'
 import { DEMO, seedBase, populate } from '../../lib/seed'
@@ -17,6 +17,7 @@ export default function Login() {
   const [err, setErr] = useState('')
   const [twofa, setTwofa] = useState<string | null>(null)
   const [code, setCode] = useState('')
+  const [team, setTeam] = useState(false)
 
   const go = (userId: string) => {
     const u = findUser(getDB(), userId)!
@@ -42,66 +43,49 @@ export default function Login() {
     { k: 'support', i: <Headphones size={16} />, c: DEMO.support },
   ]
   return (
-    <div className="min-h-full grid lg:grid-cols-2">
-      <div className="relative hidden lg:flex flex-col justify-between p-12 overflow-hidden gradient-brand">
-        <div className="absolute inset-0 opacity-[0.08]" style={{ backgroundImage: 'repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 14px)' }} />
-        <Link to="/" className="relative"><Logo /></Link>
-        <div className="relative">
-          <h2 className="text-5xl font-extrabold tracking-tight leading-[1.02] max-w-md">{t('auth.heroTitle')}</h2>
-          <p className="text-white/80 mt-4 max-w-md">{t('auth.heroSub')}</p>
-        </div>
-        <div className="relative flex gap-6 text-xs text-white/70"><span>{t('auth.simulated')}</span></div>
-      </div>
-      <div className="flex flex-col p-6 md:p-12">
-        <div className="flex justify-between items-center"><Link to="/" className="lg:hidden"><Logo /></Link><div className="ml-auto"><LangSwitch /></div></div>
-        <div className="flex-1 grid place-items-center">
-          <div className="w-full max-w-sm fade-up">
-            {!twofa ? (
-              <form onSubmit={submit}>
-                <h1 className="text-3xl font-extrabold tracking-tight">{t('auth.welcome')}</h1>
-                <p className="text-sm text-ink-300 mt-1 mb-8">{t('auth.loginSub')}</p>
-                <div className="space-y-4">
-                  <Field label={t('auth.email')}><input className="input" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></Field>
-                  <Field label={t('auth.password')}>
-                    <div className="relative">
-                      <input className="input pr-12" type={show ? 'text' : 'password'} autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required />
-                      <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-ink-400 cursor-pointer">{show ? <EyeOff size={18} /> : <Eye size={18} />}</button>
-                    </div>
-                  </Field>
-                </div>
-                {err && <div className="mt-4 text-sm text-rose-300 bg-rose-500/10 rounded-xl px-3 py-2">{err}</div>}
-                <button className="btn-primary w-full mt-6 h-12">{t('auth.login')}</button>
-                <p className="text-sm text-ink-300 mt-5 text-center">{t('auth.noAccount')} <Link to="/signup" className="text-brand-300 font-semibold">{t('auth.openAccount')}</Link></p>
-              </form>
-            ) : (
-              <div>
-                <div className="grid place-items-center size-14 rounded-2xl bg-mint-500/15 text-mint-400 mb-5"><ShieldCheck /></div>
-                <h1 className="text-2xl font-extrabold">{t('auth.2faTitle')}</h1>
-                <p className="text-sm text-ink-300 mt-1 mb-6">{t('auth.2faSub')}</p>
-                <input autoFocus inputMode="numeric" maxLength={6} className="input text-center text-2xl tracking-[0.5em] h-14" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && verify()} />
-                {err && <div className="mt-3 text-sm text-rose-300">{err}</div>}
-                <button disabled={code.length < 6} onClick={verify} className="btn-primary w-full mt-5 h-12">{t('common.confirm')}</button>
-                <button onClick={() => { setTwofa(null); setCode('') }} className="btn-ghost w-full mt-2">{t('common.back')}</button>
-              </div>
-            )}
-
-            <div className="mt-10">
-              <div className="text-[11px] uppercase tracking-widest text-ink-400 font-semibold mb-3">{t('auth.demoAccess')}</div>
-              <div className="grid grid-cols-2 gap-2">
-                {quick.map((q) => (
-                  <button key={q.k} onClick={() => { setEmail(q.c.email); setPw(q.c.password); submit(undefined, q.c.email, q.c.password) }} className="flex items-center gap-2 rounded-2xl border border-white/[0.06] bg-ink-800 hover:border-brand-500/50 px-3 py-3 text-left cursor-pointer transition">
-                    <span className="grid place-items-center size-8 rounded-xl bg-brand-500/15 text-brand-300">{q.i}</span>
-                    <span><span className="block text-xs font-bold">{t('role.' + q.k)}</span><span className="block text-[10px] text-ink-400">{q.c.email}</span></span>
-                  </button>
-                ))}
-              </div>
-              <div className="text-[11px] text-ink-400 mt-3">{t('auth.demoPins')}</div>
-              {isTampered() && <div className="text-xs text-amber-300 mt-3">{t('sec.tamper')}</div>}
-              <button onClick={() => { resetDB(seedBase, populate); toast('ok', t('auth.resetDone')) }} className="mt-3 text-xs text-ink-400 hover:text-white flex items-center gap-1 cursor-pointer"><RotateCcw size={12} />{t('auth.reset')}</button>
+    <OnboardShell onBack={twofa ? () => { setTwofa(null); setCode(''); setErr('') } : undefined}>
+      {!twofa ? (
+        <form onSubmit={submit}>
+          <OTitle title={t('ob.login.t')} sub={t('ob.login.d')} />
+          <div className="space-y-3">
+            <OInput label={t('auth.email')} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+            <div className="relative">
+              <OInput label={t('auth.password')} type={show ? 'text' : 'password'} autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required className="pr-10" />
+              <button type="button" onClick={() => setShow(!show)} aria-label="Show password" className="absolute right-4 top-1/2 -translate-y-1/2 text-white/50 cursor-pointer">{show ? <EyeOff size={20} /> : <Eye size={20} />}</button>
             </div>
           </div>
+          <button type="button" onClick={() => toast('info', t('ob.forgot'), email || t('auth.email'))} className="mt-4 text-[15px] font-semibold underline underline-offset-4 cursor-pointer">{t('ob.forgot')}</button>
+          {err && <div className="mt-5 text-[14px] text-rose-300 bg-rose-500/10 rounded-2xl px-4 py-3">{err}</div>}
+          <div className="mt-8"><OButton type="submit" disabled={!email || !pw}>{t('auth.login')}</OButton></div>
+          <p className="text-[15px] text-white/60 mt-6 text-center">{t('auth.noAccount')} <Link to="/signup" className="text-white font-semibold underline underline-offset-4">{t('auth.openAccount')}</Link></p>
+
+          <div className="mt-12 border-t border-white/10 pt-5">
+            <button type="button" onClick={() => setTeam(!team)} className="w-full flex items-center justify-between text-[14px] text-white/50 cursor-pointer">{t('ob.team')}<ChevronDown size={16} className={`transition ${team ? 'rotate-180' : ''}`} /></button>
+            {team && (
+              <div className="mt-4">
+                <div className="grid grid-cols-2 gap-2">
+                  {quick.map((q) => (
+                    <button type="button" key={q.k} onClick={() => { setEmail(q.c.email); setPw(q.c.password); submit(undefined, q.c.email, q.c.password) }} className="flex items-center gap-2.5 rounded-2xl bg-[#1a1c22] hover:bg-[#22252c] px-3 py-3 text-left cursor-pointer transition">
+                      <span className="grid place-items-center size-8 rounded-full bg-white/10">{q.i}</span>
+                      <span className="min-w-0"><span className="block text-[13px] font-semibold">{t('role.' + q.k)}</span><span className="block text-[11px] text-white/45 truncate">{q.c.email}</span></span>
+                    </button>
+                  ))}
+                </div>
+                <div className="text-[12px] text-white/40 mt-3">{t('auth.demoPins')}</div>
+                {isTampered() && <div className="text-xs text-amber-300 mt-3">{t('sec.tamper')}</div>}
+                <button type="button" onClick={() => { resetDB(seedBase, populate); toast('ok', t('auth.resetDone')) }} className="mt-3 text-[12px] text-white/40 hover:text-white flex items-center gap-1 cursor-pointer"><RotateCcw size={12} />{t('auth.reset')}</button>
+              </div>
+            )}
+          </div>
+        </form>
+      ) : (
+        <div>
+          <OTitle title={t('auth.2faTitle')} sub={t('auth.2faSub')} />
+          <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="w-full h-16 rounded-2xl bg-[#1a1c22] text-center text-[28px] tracking-[0.5em] outline-none border border-transparent focus:border-white/40" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => e.key === 'Enter' && verify()} />
+          {err && <div className="mt-3 text-[14px] text-rose-300">{err}</div>}
+          <div className="mt-8"><OButton disabled={code.length < 6} onClick={verify}>{t('common.confirm')}</OButton></div>
         </div>
-      </div>
-    </div>
+      )}
+    </OnboardShell>
   )
 }

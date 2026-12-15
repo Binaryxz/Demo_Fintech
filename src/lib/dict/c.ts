@@ -81,7 +81,7 @@ export const C: Record<string, string[]> = {
   "kyc.fullName": ["Full legal name", "Nome completo", "法定全名", "Nombre completo"],
   "kyc.genDemo": ["Generate", "Gerar", "生成", "Generar"],
   "kyc.goApp": ["Go to my account", "Ir para minha conta", "进入我的账户", "Ir a mi cuenta"],
-  "kyc.introSub": ["A Revolut-grade verification in under 3 minutes.", "Verificação completa em menos de 3 minutos.", "3 分钟内完成完整验证。", "Verificación completa en menos de 3 minutos."],
+  "kyc.introSub": ["A full verification in under 3 minutes.", "Verificação completa em menos de 3 minutos.", "3 分钟内完成完整验证。", "Verificación completa en menos de 3 minutos."],
   "kyc.introTitle": ["Let's verify your identity", "Vamos verificar sua identidade", "让我们验证您的身份", "Verifiquemos tu identidad"],
   "kyc.invalidCpf": ["Invalid CPF", "CPF inválido", "CPF 无效", "CPF no válido"],
   "kyc.liveness": ["Liveness check", "Prova de vida", "活体检测", "Prueba de vida"],

@@ -22,20 +22,20 @@ export default function Kyc() {
   const { t } = useT()
   if (!s || !u) return <Navigate to="/login" replace />
   return (
-    <div className="min-h-full p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
-        <div className="flex justify-between items-center mb-8">
-          <Logo sub={u.type === 'business' ? 'KYB' : 'KYC'} />
-          <div className="flex gap-2"><LangSwitch /><button onClick={() => { logout(); nav('/login') }} className="btn-ghost btn-sm"><LogOut size={14} /></button></div>
-        </div>
-        <KycWizard mode={u.type === 'business' ? 'KYB' : 'KYC'} onDone={() => nav('/app')} />
-        {u.kycStatus !== 'none' && <div className="text-center mt-4"><Link to="/app" className="text-sm text-ink-300">{t('common.back')}</Link></div>}
+    <div className="min-h-dvh bg-[#0b0c10]">
+      <header className="flex items-center gap-4 px-5 h-16 max-w-2xl mx-auto">
+        <Logo size={26} sub={u.type === 'business' ? 'KYB' : 'KYC'} />
+        <div className="ml-auto flex gap-2"><LangSwitch /><button onClick={() => { logout(); nav('/login') }} aria-label="Log out" className="grid place-items-center size-10 rounded-full hover:bg-white/10 cursor-pointer"><LogOut size={18} /></button></div>
+      </header>
+      <div className="max-w-xl mx-auto px-6 pt-4 pb-12">
+        <KycWizard mode={u.type === 'business' ? 'KYB' : 'KYC'} onDone={() => nav('/app')} bare />
+        {u.kycStatus !== 'none' && <div className="text-center mt-6"><Link to="/app" className="text-[15px] text-white/60 underline underline-offset-4">{t('common.back')}</Link></div>}
       </div>
     </div>
   )
 }
 
-export function KycWizard({ mode, onDone }: { mode: 'KYC' | 'KYB'; onDone: () => void }) {
+export function KycWizard({ mode, onDone, bare }: { mode: 'KYC' | 'KYB'; onDone: () => void; bare?: boolean }) {
   const { t } = useT()
   const s = useSession()!
   const u = findUser(getDB(), s.userId)!
@@ -57,8 +57,8 @@ export function KycWizard({ mode, onDone }: { mode: 'KYC' | 'KYB'; onDone: () =>
   const ubosOk = ubos.every((x) => x.name && x.doc) && uboSum <= 100 && uboSum >= 75
 
   return (
-    <div className="card card-pad fade-up">
-      <div className="flex gap-1.5 mb-6">{steps.map((_, i) => <div key={i} className={`h-1 flex-1 rounded-full ${i <= step ? 'bg-brand-500' : 'bg-ink-600'}`} />)}</div>
+    <div className={bare ? 'fade-up kyc-bare' : 'card card-pad fade-up'}>
+      <div className="flex gap-1.5 mb-8">{steps.map((_, i) => <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i <= step ? 'bg-white' : 'bg-white/10'}`} />)}</div>
       <div className="text-[11px] uppercase tracking-widest text-ink-400 font-semibold mb-1">{t('kyc.step', { a: step + 1, b: steps.length })}</div>
 
       {cur === 'intro' && (
