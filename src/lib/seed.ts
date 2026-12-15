@@ -9,7 +9,7 @@ import type { Asset } from './assets'
 const DAY = 86_400_000
 
 export const DEMO = {
-  customer: { email: 'lucas@veltra.io', password: 'Veltra@2026', pin: '1234' },
+  customer: { email: 'ethan@veltra.io', password: 'Veltra@2026', pin: '1234' },
   merchant: { email: 'merchant@veltra.io', password: 'Merchant@2026', pin: '1234' },
   admin: { email: 'admin@veltra.io', password: 'Admin@2026', pin: '0000' },
   compliance: { email: 'compliance@veltra.io', password: 'Comply@2026', pin: '0000' },
@@ -66,13 +66,13 @@ export function defaultRules(): DB['rules'] {
 
 export function seedBase(): DB {
   const rules = defaultRules()
-  const customer = mkUser({ name: 'Lucas Almeida', email: DEMO.customer.email, country: 'BR', tag: 'lucas', tier: 'premium', kycLevel: 3, createdAt: Date.now() - 400 * DAY, twoFA: false, antiPhishing: 'AURORA-7',
+  const customer = mkUser({ name: 'Ethan Carter', email: DEMO.customer.email, country: 'BR', tag: 'ethan', tier: 'premium', kycLevel: 3, createdAt: Date.now() - 400 * DAY, twoFA: false, antiPhishing: 'AURORA-7',
     pixKeys: [{ type: 'email', value: DEMO.customer.email }, { type: 'random', value: crypto.randomUUID() }],
     whitelist: [{ id: uid('wl'), asset: 'USDT', network: 'Tron (TRC-20)', address: 'TQ9p3eYc1rH7d4vX2mN8kLs5aBf6gJw0Uz', label: 'Ledger Nano', addedAt: Date.now() - 90 * DAY }] }, DEMO.customer.password, DEMO.customer.pin)
-  const merchantU = mkUser({ name: 'Rafaela Nunes', email: DEMO.merchant.email, country: 'BR', tag: 'cafeaurora', role: 'merchant', type: 'business', businessName: 'Café Aurora Ltda', tier: 'plus', createdAt: Date.now() - 200 * DAY }, DEMO.merchant.password, DEMO.merchant.pin)
-  const admin = mkUser({ name: 'Helena Vasconcelos', email: DEMO.admin.email, country: 'BR', tag: 'helena.admin', role: 'admin', tier: 'metal', kycLevel: 3, twoFA: false }, DEMO.admin.password, DEMO.admin.pin)
-  const compl = mkUser({ name: 'Bruno Tavares (MLRO)', email: DEMO.compliance.email, country: 'BR', tag: 'bruno.mlro', role: 'compliance', tier: 'metal', kycLevel: 3 }, DEMO.compliance.password, DEMO.compliance.pin)
-  const sup = mkUser({ name: 'Camila Rocha (Suporte)', email: DEMO.support.email, country: 'BR', tag: 'camila.support', role: 'support', tier: 'metal', kycLevel: 3 }, DEMO.support.password, DEMO.support.pin)
+  const merchantU = mkUser({ name: 'Rachel Nunes', email: DEMO.merchant.email, country: 'BR', tag: 'cafeaurora', role: 'merchant', type: 'business', businessName: 'Café Aurora Ltda', tier: 'plus', createdAt: Date.now() - 200 * DAY }, DEMO.merchant.password, DEMO.merchant.pin)
+  const admin = mkUser({ name: 'Helena Brooks', email: DEMO.admin.email, country: 'BR', tag: 'helena.admin', role: 'admin', tier: 'metal', kycLevel: 3, twoFA: false }, DEMO.admin.password, DEMO.admin.pin)
+  const compl = mkUser({ name: 'Brian Taylor (MLRO)', email: DEMO.compliance.email, country: 'BR', tag: 'brian.mlro', role: 'compliance', tier: 'metal', kycLevel: 3 }, DEMO.compliance.password, DEMO.compliance.pin)
+  const sup = mkUser({ name: 'Camila Ross (Support)', email: DEMO.support.email, country: 'BR', tag: 'camila.support', role: 'support', tier: 'metal', kycLevel: 3 }, DEMO.support.password, DEMO.support.pin)
   const users: User[] = [customer, merchantU, admin, compl, sup]
   PEOPLE.forEach(([name, country, tag], i) => {
     const statuses: User['kycStatus'][] = ['approved', 'approved', 'approved', 'pending', 'approved', 'review', 'approved', 'approved', 'approved', 'pending', 'approved', 'approved', 'approved', 'approved', 'approved', 'rejected', 'review', 'approved', 'approved', 'approved']
@@ -91,7 +91,7 @@ export function seedBase(): DB {
   kyc.push({
     ...kycFor(merchantU, 'approved', {}, rules), kind: 'KYB', level: 3,
     data: { legalName: 'Café Aurora Ltda', tradeName: 'Café Aurora', taxId: '12.345.678/0001-95', incorporationDate: '2019-03-14', legalForm: 'LTDA', country: 'BR', address: 'Rua Oscar Freire, 820 — São Paulo/SP', industry: 'Food & Beverage (MCC 5814)', website: 'cafeaurora.com.br', expectedMonthlyUSD: 40000, sourceOfFunds: 'business_revenue', employees: '11-50' },
-    ubos: [{ name: 'Rafaela Nunes', pct: 70, country: 'BR', pep: false, doc: 'CPF 123.456.789-00' }, { name: 'Marcos Nunes', pct: 30, country: 'BR', pep: false, doc: 'CPF 987.654.321-00' }],
+    ubos: [{ name: 'Rachel Nunes', pct: 70, country: 'BR', pep: false, doc: 'CPF 123.456.789-00' }, { name: 'Marcos Nunes', pct: 30, country: 'BR', pep: false, doc: 'CPF 987.654.321-00' }],
     docs: [
       { type: 'articles_of_association', name: 'contrato_social.pdf', status: 'ok', checks: { registryMatch: true, signatures: true } },
       { type: 'cnpj_card', name: 'cartao_cnpj.pdf', status: 'ok', checks: { active: true, cnaeMatch: true } },
@@ -152,11 +152,11 @@ export function seedBase(): DB {
 export function populate() {
   const d = getDB()
   const by = (tag: string) => d.users.find((u) => u.tag === tag)!
-  const lucas = by('lucas')
+  const lucas = by('ethan')
   const t = (daysAgo: number, h = 10) => Date.now() - daysAgo * DAY + h * 3600_000 * 0.1
   const safe = (fn: () => void) => { try { fn() } catch { /* expected declines in simulation */ } }
 
-  deposit(lucas.id, 'BRL', 85_000, 'PIX', 'Lucas Almeida — Itaú', t(60), { skipScreen: true })
+  deposit(lucas.id, 'BRL', 85_000, 'PIX', 'Ethan Carter — Itaú', t(60), { skipScreen: true })
   deposit(lucas.id, 'USD', 12_000, 'ACH', 'Payroll — Acme Inc.', t(55), { skipScreen: true })
   deposit(lucas.id, 'EUR', 6_500, 'SEPA', 'Freelance — Berlin GmbH', t(40), { skipScreen: true })
   safe(() => exchange(lucas.id, 'BRL', 'BTC', 30_000, t(38)))
@@ -167,7 +167,7 @@ export function populate() {
   safe(() => exchange(lucas.id, 'BRL', 'DEPIX', 2_000, t(14)))
   safe(() => sendFiat({ userId: lucas.id, asset: 'BRL', amount: 1_250, rail: 'PIX', beneficiary: { name: 'Ana Souza', account: 'ana.souza@email.com', country: 'BR' }, reference: 'Aluguel', ts: t(12) }))
   safe(() => sendFiat({ userId: lucas.id, asset: 'EUR', amount: 480, rail: 'SEPA', beneficiary: { name: 'Pedro Lopes', account: 'PT50 0002 0123 1234 5678 9015 4', country: 'PT' }, ts: t(10) }))
-  safe(() => sendCrypto(lucas.id, 'USDT', 500, 'Tron (TRC-20)', 'TQ9p3eYc1rH7d4vX2mN8kLs5aBf6gJw0Uz', { name: 'Lucas Almeida', country: 'BR', vasp: 'Self-hosted' }, t(8)))
+  safe(() => sendCrypto(lucas.id, 'USDT', 500, 'Tron (TRC-20)', 'TQ9p3eYc1rH7d4vX2mN8kLs5aBf6gJw0Uz', { name: 'Ethan Carter', country: 'BR', vasp: 'Self-hosted' }, t(8)))
   safe(() => onRamp(lucas.id, { fiat: 'BRL', amount: 1_000, crypto: 'USDC', network: 'Base', source: 'PIX', ts: t(6) }))
   safe(() => offRamp(lucas.id, { crypto: 'USDT', amount: 300, fiat: 'BRL', source: 'BALANCE', payout: 'PIX', payoutTo: DEMO.customer.email, ts: t(5) }))
 
@@ -180,14 +180,14 @@ export function populate() {
   safe(() => cardPurchase(c1.id, MERCHANTS.find((m) => m.name === 'Lucky Spin Casino')! as any, 50, t(2)))
 
   // other customers
-  const actives = d.users.filter((u) => u.role === 'customer' && u.kycStatus === 'approved' && u.tag !== 'lucas')
+  const actives = d.users.filter((u) => u.role === 'customer' && u.kycStatus === 'approved' && u.tag !== 'ethan')
   actives.forEach((u, i) => {
     const fiat: Asset = u.country === 'BR' ? 'BRL' : u.country === 'CN' ? 'CNY' : u.country === 'US' ? 'USD' : u.country === 'GB' ? 'GBP' : u.country === 'MX' ? 'MXN' : u.country === 'JP' ? 'JPY' : 'EUR'
     const base = fiat === 'JPY' ? 900_000 : fiat === 'CNY' ? 60_000 : fiat === 'MXN' ? 120_000 : fiat === 'BRL' ? 40_000 : 9_000
     deposit(u.id, fiat, base * (1 + (i % 3)), fiat === 'BRL' ? 'PIX' : fiat === 'USD' ? 'ACH' : fiat === 'GBP' ? 'FPS' : fiat === 'CNY' ? 'SWIFT' : 'SEPA', 'Own account', t(45 - i), { skipScreen: true })
     safe(() => exchange(u.id, fiat, (['BTC', 'ETH', 'USDT', 'USDC', 'SOL'] as const)[i % 5], base * 0.3, t(30 - i)))
     safe(() => exchange(u.id, fiat, fiat === 'USD' ? 'EUR' : 'USD', base * 0.15, t(20 - (i % 10))))
-    safe(() => sendFiat({ userId: u.id, asset: fiat as any, amount: base * 0.05, rail: 'INTERNAL', beneficiary: { name: 'Lucas', account: '@lucas', country: 'BR' }, ts: t(9 - (i % 5)) }))
+    safe(() => sendFiat({ userId: u.id, asset: fiat as any, amount: base * 0.05, rail: 'INTERNAL', beneficiary: { name: 'Ethan', account: '@ethan', country: 'BR' }, ts: t(9 - (i % 5)) }))
   })
   // suspicious scenarios → alerts for compliance desk
   const thiago = by('thiagor')

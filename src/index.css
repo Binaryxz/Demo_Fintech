@@ -82,13 +82,11 @@ select option { background: #15171d; color: #eef0f4; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none; }
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none text-white hover:brightness-110;
-    background: radial-gradient(120% 140% at 25% 0%, #6fbafc 0%, #305bf3 48%, #2448d4 100%);
-    box-shadow: 0 10px 28px -10px rgba(48, 91, 243, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    background: #305bf3;
   }
   .btn-mint {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none text-ink-950 hover:brightness-105;
-    background: linear-gradient(180deg, #a6d6fd, #6fbafc);
-    box-shadow: 0 10px 26px -12px rgba(111, 186, 252, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none text-ink-950 hover:bg-white/90;
+    background: #ffffff;
   }
   .btn-ghost { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-white/[0.05] border border-white/[0.07] text-ink-100 hover:bg-white/[0.09]; }
   .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 h-11 text-sm font-medium transition active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none cursor-pointer select-none bg-rose-500/15 border border-rose-500/20 text-rose-300 hover:bg-rose-500/25; }
@@ -103,7 +101,7 @@ select option { background: #15171d; color: #eef0f4; }
     background: radial-gradient(circle at 35% 25%, #8cc8ff 0%, #305bf3 55%, #1c38a6 100%);
     box-shadow: 0 0 0 6px rgba(48, 91, 243, 0.12), 0 0 34px rgba(48, 91, 243, 0.75), inset 0 2px 0 rgba(255, 255, 255, 0.4);
   }
-  .input { @apply w-full h-12 rounded-2xl bg-[#0f1116]/90 border border-white/[0.07] px-4 text-sm text-ink-100 placeholder:text-ink-500 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 transition; }
+  .input { @apply w-full h-12 rounded-2xl bg-[#0f1116]/90 border border-white/[0.07] px-4 text-sm text-ink-100 placeholder:text-ink-500 outline-none focus:border-white/40 transition; }
   .label { @apply block text-xs font-medium text-ink-300 mb-1.5; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium; }
   .tbl { @apply w-full text-sm; }
@@ -127,3 +125,11 @@ select option { background: #15171d; color: #eef0f4; }
 
 /* grid children never force horizontal overflow (wide tables, carousels scroll inside their own box) */
 .grid > * { min-width: 0; }
+@keyframes shake { 0%,100% { transform: none } 20%,60% { transform: translateX(-8px) } 40%,80% { transform: translateX(8px) } }
+
+/* Onboarding (KYC/KYB) full-screen look */
+.kyc-bare h2 { font-size: 32px; line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; }
+.kyc-bare .input { height: 3.5rem; border-radius: 1rem; background: #1a1c22; border-color: transparent; font-size: 16px; }
+.kyc-bare .btn-primary { height: 3.5rem; background: #fff; color: #0b0c10; font-size: 17px; font-weight: 600; }
+.kyc-bare .btn-ghost { height: 3.5rem; font-size: 16px; }
+.kyc-bare .card, .kyc-bare .bg-ink-900 { background: #1a1c22; }
