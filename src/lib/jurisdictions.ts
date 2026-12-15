@@ -1,0 +1,147 @@
+// Jurisdiction-specific regulatory frameworks (Brazil, European Union, United States) + FATF baseline.
+// Simulated: thresholds and controls reflect the public frameworks but this is NOT legal advice.
+
+export type Jur = 'BR' | 'EU' | 'US' | 'INTL'
+
+export const EU_COUNTRIES = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']
+
+export function jurisdictionOf(country: string): Jur {
+  if (country === 'BR') return 'BR'
+  if (country === 'US') return 'US'
+  if (EU_COUNTRIES.includes(country)) return 'EU'
+  return 'INTL'
+}
+
+export type ReportType =
+  | 'COAF_COS' | 'COAF_COE' | 'RFB_IN1888' | 'BCB_MED'
+  | 'FINCEN_SAR' | 'FINCEN_CTR' | 'OFAC_BLOCKED' | 'FATCA_8966'
+  | 'EU_STR' | 'EU_TFR_MISSING' | 'DAC8' | 'FIU_STR'
+
+export const REPORT_META: Record<ReportType, { jur: Jur; name: string; agency: string; deadline: string }> = {
+  COAF_COS: { jur: 'BR', name: 'Comunicação de Operação Suspeita (COS)', agency: 'COAF · SISCOAF', deadline: '24h after decision' },
+  COAF_COE: { jur: 'BR', name: 'Comunicação de Operação em Espécie (COE ≥ R$ 50k)', agency: 'COAF · SISCOAF', deadline: 'D+1' },
+  RFB_IN1888: { jur: 'BR', name: 'IN RFB 1.888/2019 — crypto operations (DeCripto)', agency: 'Receita Federal', deadline: 'Monthly' },
+  BCB_MED: { jur: 'BR', name: 'PIX MED — Mecanismo Especial de Devolução', agency: 'Banco Central (DICT)', deadline: '80 days' },
+  FINCEN_SAR: { jur: 'US', name: 'Suspicious Activity Report (SAR)', agency: 'FinCEN · BSA E-Filing', deadline: '30 days' },
+  FINCEN_CTR: { jur: 'US', name: 'Currency Transaction Report (CTR > $10,000)', agency: 'FinCEN · BSA E-Filing', deadline: '15 days' },
+  OFAC_BLOCKED: { jur: 'US', name: 'OFAC Blocked / Rejected Transaction Report', agency: 'U.S. Treasury · OFAC', deadline: '10 business days' },
+  FATCA_8966: { jur: 'US', name: 'FATCA Form 8966 (US persons)', agency: 'IRS', deadline: 'Annual' },
+  EU_STR: { jur: 'EU', name: 'Suspicious Transaction Report (AMLR art. 69)', agency: 'National FIU · goAML', deadline: 'Without delay' },
+  EU_TFR_MISSING: { jur: 'EU', name: 'TFR 2023/1113 — missing/incomplete info', agency: 'Competent authority', deadline: 'Periodic' },
+  DAC8: { jur: 'EU', name: 'DAC8 crypto-asset reporting (CARF)', agency: 'Tax authority', deadline: 'Annual' },
+  FIU_STR: { jur: 'INTL', name: 'Suspicious Transaction Report', agency: 'Local FIU', deadline: 'Without delay' },
+}
+
+export interface JurProfile {
+  code: Jur
+  name: string
+  flag: string
+  regulators: string[]
+  licenses: string[]
+  laws: { ref: string; desc: string }[]
+  thresholds: { k: string; v: string }[]
+  kyc: string[]
+  controls: { id: string; name: string; status: 'active' | 'partial' | 'manual' }[]
+  privacy: string
+  sarAgency: ReportType
+}
+
+export const JURISDICTIONS: Record<Exclude<Jur, 'INTL'>, JurProfile> = {
+  BR: {
+    code: 'BR', name: 'Brasil', flag: '🇧🇷',
+    regulators: ['Banco Central do Brasil (BCB)', 'COAF', 'CVM', 'Receita Federal (RFB)', 'ANPD'],
+    licenses: ['Instituição de Pagamento — Emissor de moeda eletrônica (IP)', 'SPSAV — Sociedade Prestadora de Serviços de Ativos Virtuais (Lei 14.478/22, Res. BCB 519–521)', 'Participante direto do PIX', 'Instituição autorizada a operar câmbio (eFX)'],
+    laws: [
+      { ref: 'Lei 9.613/1998', desc: 'Lavagem de dinheiro — dever de comunicação ao COAF' },
+      { ref: 'Circular BCB 3.978/2020', desc: 'PLD/FT: política, avaliação interna de risco, KYC, monitoramento' },
+      { ref: 'Lei 14.478/2022 + Res. BCB 519/520/521', desc: 'Marco legal dos ativos virtuais e autorização de VASPs' },
+      { ref: 'Res. BCB 1/2020 + Reg. PIX', desc: 'PIX: MED, limites noturnos, DICT, autenticação' },
+      { ref: 'IN RFB 1.888/2019 (DeCripto)', desc: 'Declaração mensal de operações com criptoativos' },
+      { ref: 'Lei 14.286/2021', desc: 'Novo marco cambial; IOF sobre câmbio (Decreto 6.306/2007)' },
+      { ref: 'LGPD — Lei 13.709/2018', desc: 'Proteção de dados pessoais; DPO; direitos do titular' },
+      { ref: 'Res. CMN 4.893/2021', desc: 'Segurança cibernética e nuvem' },
+    ],
+    thresholds: [
+      { k: 'COE — espécie', v: '≥ R$ 50.000' }, { k: 'COS — operação suspeita', v: 'Qualquer valor' },
+      { k: 'PIX noturno (20h–6h)', v: 'R$ 1.000 por transação (padrão)' }, { k: 'IN 1.888 — reporte', v: '> R$ 30.000/mês (exchange estrangeira ou P2P)' },
+      { k: 'IOF câmbio / cartão internacional', v: 'Configurável (ver Taxas)' }, { k: 'Retenção de registros', v: '10 anos' },
+    ],
+    kyc: ['CPF válido (Receita)', 'Documento oficial com foto (RG/CNH)', 'Prova de vida + biometria facial', 'Comprovante de endereço', 'Renda / patrimônio (perfil)', 'PEP (Res. COAF 40/2021)', 'CNPJ + QSA + beneficiário final (KYB)'],
+    controls: [
+      { id: 'BR_COAF', name: 'Comunicação automática COAF (COS/COE)', status: 'active' },
+      { id: 'BR_PIX_NIGHT', name: 'Limite PIX noturno', status: 'active' },
+      { id: 'BR_MED', name: 'MED — devolução PIX por fraude', status: 'active' },
+      { id: 'BR_IN1888', name: 'Geração de arquivo IN 1.888', status: 'active' },
+      { id: 'BR_IOF', name: 'Cálculo e recolhimento de IOF', status: 'active' },
+      { id: 'BR_LGPD', name: 'Portal do titular (LGPD)', status: 'active' },
+      { id: 'BR_CPF', name: 'Validação de CPF/CNPJ', status: 'active' },
+    ],
+    privacy: 'LGPD', sarAgency: 'COAF_COS',
+  },
+  EU: {
+    code: 'EU', name: 'União Europeia', flag: '🇪🇺',
+    regulators: ['EBA', 'ESMA', 'AMLA (from 2025)', 'National competent authorities (e.g. Bank of Lithuania, BaFin)', 'National FIUs'],
+    licenses: ['EMI — Electronic Money Institution (EMD2)', 'CASP — Crypto-Asset Service Provider (MiCA)', 'PSD2 payment institution passporting'],
+    laws: [
+      { ref: 'AMLR 2024/1624 + AMLD6', desc: 'Single rulebook AML/CFT, CDD/EDD, beneficial ownership' },
+      { ref: 'MiCA 2023/1114', desc: 'Crypto-asset service providers, stablecoins (EMT/ART)' },
+      { ref: 'TFR 2023/1113', desc: 'Travel Rule for crypto — zero threshold CASP↔CASP; unhosted > €1,000 verification' },
+      { ref: 'PSD2 / RTS SCA', desc: 'Strong customer authentication; dynamic linking' },
+      { ref: 'GDPR 2016/679', desc: 'Data protection, DPIA, data subject rights' },
+      { ref: 'DAC8 2023/2226', desc: 'Tax reporting on crypto-asset transactions' },
+      { ref: 'EU Restrictive measures', desc: 'Consolidated EU sanctions list screening' },
+      { ref: 'DORA 2022/2554', desc: 'Digital operational resilience' },
+    ],
+    thresholds: [
+      { k: 'Occasional transaction CDD', v: '≥ €1,000 (transfers) / €10,000' }, { k: 'Crypto Travel Rule', v: '€0 — all transfers' },
+      { k: 'Unhosted wallet ownership check', v: '> €1,000' }, { k: 'Cash payment cap (AMLR)', v: '€10,000' },
+      { k: 'SCA exemption (low value)', v: '< €30 contactless/online' }, { k: 'Record retention', v: '5 years' },
+    ],
+    kyc: ['Government ID (eIDAS / video-ident)', 'Proof of address', 'Tax residency + TIN (CRS/DAC8)', 'Source of funds / wealth (EDD)', 'PEP + family & close associates', 'UBO ≥ 25% (register cross-check)', 'GDPR consent & privacy notice'],
+    controls: [
+      { id: 'EU_TFR', name: 'TFR originator/beneficiary data on every crypto transfer', status: 'active' },
+      { id: 'EU_UNHOSTED', name: 'Unhosted wallet ownership proof > €1,000', status: 'active' },
+      { id: 'EU_SCA', name: 'PSD2 SCA with dynamic linking', status: 'active' },
+      { id: 'EU_STR', name: 'STR to FIU via goAML', status: 'active' },
+      { id: 'EU_SANCTIONS', name: 'EU consolidated list screening', status: 'active' },
+      { id: 'EU_DAC8', name: 'DAC8 annual report', status: 'partial' },
+      { id: 'EU_GDPR', name: 'GDPR DSAR / erasure workflow', status: 'active' },
+    ],
+    privacy: 'GDPR', sarAgency: 'EU_STR',
+  },
+  US: {
+    code: 'US', name: 'United States', flag: '🇺🇸',
+    regulators: ['FinCEN', 'OFAC', 'State regulators (NYDFS, CA DFPI…)', 'CFPB', 'IRS', 'SEC / CFTC'],
+    licenses: ['FinCEN MSB registration', 'State Money Transmitter Licenses (MTL)', 'NYDFS BitLicense', 'Sponsor bank program (BIN sponsor)'],
+    laws: [
+      { ref: 'Bank Secrecy Act (31 U.S.C. 5311)', desc: 'AML program, recordkeeping, CTR and SAR filing' },
+      { ref: 'USA PATRIOT Act §326 (CIP)', desc: 'Customer identification program; 314(a)/(b) info sharing' },
+      { ref: '31 CFR 1010.410 (Travel Rule)', desc: 'Funds transfers ≥ $3,000 — originator/beneficiary records' },
+      { ref: 'OFAC regulations (31 CFR 500+)', desc: 'SDN screening, blocking & rejection reports' },
+      { ref: 'Regulation E (EFTA)', desc: 'Error resolution, unauthorized transfer liability, disputes' },
+      { ref: 'FATCA / W-9 / W-8BEN', desc: 'Tax status certification and reporting' },
+      { ref: 'GLBA / state privacy (CCPA)', desc: 'Financial privacy notices and safeguards' },
+      { ref: 'Corporate Transparency Act', desc: 'Beneficial ownership information (KYB)' },
+    ],
+    thresholds: [
+      { k: 'CTR (cash)', v: '> $10,000 / day aggregated' }, { k: 'SAR (MSB)', v: '≥ $2,000' }, { k: 'SAR (bank)', v: '≥ $5,000' },
+      { k: 'Travel Rule', v: '≥ $3,000' }, { k: 'Monetary instrument log', v: '$3,000 – $10,000' }, { k: 'Record retention', v: '5 years' },
+    ],
+    kyc: ['Full name, DOB, address (CIP)', 'SSN / ITIN (US persons) or passport (non-US)', 'Documentary + non-documentary verification', 'OFAC SDN screening', 'W-9 / W-8BEN certification', 'Beneficial owners ≥ 25% + control person (KYB)'],
+    controls: [
+      { id: 'US_CTR', name: 'Automatic CTR generation', status: 'active' },
+      { id: 'US_SAR', name: 'SAR filing via BSA E-Filing', status: 'active' },
+      { id: 'US_OFAC', name: 'OFAC SDN real-time screening', status: 'active' },
+      { id: 'US_TRAVEL', name: 'Travel Rule ≥ $3,000', status: 'active' },
+      { id: 'US_REGE', name: 'Reg E dispute workflow (10 business days)', status: 'active' },
+      { id: 'US_314A', name: '314(a) list matching', status: 'manual' },
+      { id: 'US_FATCA', name: 'FATCA classification', status: 'partial' },
+    ],
+    privacy: 'GLBA / CCPA', sarAgency: 'FINCEN_SAR',
+  },
+}
+
+export const sarTypeFor = (country: string): ReportType => {
+  const j = jurisdictionOf(country)
+  return j === 'INTL' ? 'FIU_STR' : JURISDICTIONS[j].sarAgency
+}
