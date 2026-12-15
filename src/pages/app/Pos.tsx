@@ -63,6 +63,8 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
   const [charge, setCharge] = useState<PosCharge | null>(null)
   const [left, setLeft] = useState(900)
   const [err, setErr] = useState('')
+  const { me } = useMe()
+  const setSettle = (a: Merchant['settlementAsset']) => { mutate((d) => { d.merchants = d.merchants.map((x) => (x.id === m.id ? { ...x, settlementAsset: a, settlementNetwork: NETWORKS[a][0] } : x)); audit(d, me.email, 'MERCHANT_UPDATE', m.id, `settlement ${a}`) }); toast('ok', t('pos.settleSet', { a: a === 'DEPIX' ? 'DePix' : a })) }
   const amount = (+digits || 0) / 100
   const live = charge ? db.charges.find((c) => c.id === charge.id) ?? charge : null
   useEffect(() => { if (screen !== 'qr') return; const i = setInterval(() => setLeft((x) => { if (x <= 1) { setScreen('fail'); return 0 } return x - 1 }), 1000); return () => clearInterval(i) }, [screen])
@@ -92,7 +94,10 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
   return (
     <div className="grid xl:grid-cols-5 gap-6">
       <div className="xl:col-span-2 flex flex-col items-center">
-        <select className="input !w-auto !h-10 mb-4" value={terminal} onChange={(e) => setTerminal(e.target.value)}>{m.terminals.map((x) => <option key={x.id} value={x.id}>{x.serial} · {x.model}</option>)}</select>
+        <select className="input !w-auto !h-10 mb-3" value={terminal} onChange={(e) => setTerminal(e.target.value)}>{m.terminals.map((x) => <option key={x.id} value={x.id}>{x.serial} · {x.model}</option>)}</select>
+        <div className="flex items-center gap-2 mb-4 text-xs text-ink-300">{t('pos.receiveIn')}
+          <div className="flex rounded-full bg-ink-900 p-1">{(['USDT', 'USDC', 'DEPIX'] as const).map((a) => <button key={a} onClick={() => setSettle(a)} className={`px-3 py-1.5 rounded-full font-semibold cursor-pointer ${m.settlementAsset === a ? 'bg-brand-500 text-white' : 'text-ink-300 hover:text-white'}`}>{a === 'DEPIX' ? 'DePix' : a}</button>)}</div>
+        </div>
         <div className="w-[330px] max-w-full rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#15171d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
           <div className="flex items-center justify-between px-5 pt-2 pb-3 text-[10px] text-ink-300"><span className="flex items-center gap-1"><LogoMark size={14} />Veltra Pay</span><span className="flex items-center gap-1.5"><Wifi size={11} />4G ▮▮▮</span></div>
           <div className="rounded-[28px] bg-ink-950 border border-white/5 h-[400px] p-5 flex flex-col overflow-hidden">
@@ -160,7 +165,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
       <div className="xl:col-span-3 space-y-6">
         <div className="grid sm:grid-cols-3 gap-4">
           <Stat label={t('pos.todaySales')} value={fmtMoney(today.reduce((s, c) => s + c.amountBRL, 0), 'BRL')} sub={`${today.length} ${t('pos.txs')}`} />
-          <Stat label={t('pos.settledIn', { a: m.settlementAsset })} value={fmtMoney(today.reduce((s, c) => s + c.settleAmount, 0), m.settlementAsset)} tone="mint" />
+          <Stat label={t('pos.settledIn', { a: m.settlementAsset })} value={fmtMoney(today.filter((c) => c.settleAsset === m.settlementAsset).reduce((s, c) => s + c.settleAmount, 0), m.settlementAsset)} tone="mint" />
           <Stat label="MDR" value={fmtMoney(today.reduce((s, c) => s + c.mdr, 0), 'BRL')} sub={`PIX ${fees.mdrPix}% · ${t('pos.m.DEBIT')} ${fees.mdrDebit}% · ${t('pos.m.CREDIT')} ${fees.mdrCredit}%`} tone="amber" />
         </div>
         <PayLinkCard m={m} terminal={terminal!} />
