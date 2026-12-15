@@ -14,14 +14,20 @@ import type { Tx } from '../../lib/types'
 
 const RAILS: { id: string; ccy: Fiat[]; eta: string; i: React.ReactElement }[] = [
   { id: 'PIX', ccy: ['BRL'], eta: 'eta.instant', i: <Zap size={16} /> },
+  { id: 'PIX_SAFE', ccy: ['BRL'], eta: 'eta.instant', i: <ShieldAlert size={16} /> },
   { id: 'INTERNAL', ccy: [...FIATS], eta: 'eta.instant', i: <Users size={16} /> },
   { id: 'TED', ccy: ['BRL'], eta: 'eta.sameDay', i: <Clock size={16} /> },
+  { id: 'BOLETO', ccy: ['BRL'], eta: 'eta.1day', i: <QrCode size={16} /> },
+  { id: 'FEDNOW', ccy: ['USD'], eta: 'eta.instant', i: <Zap size={16} /> },
+  { id: 'RTP', ccy: ['USD'], eta: 'eta.instant', i: <Zap size={16} /> },
+  { id: 'ACH', ccy: ['USD'], eta: 'eta.1to3', i: <Clock size={16} /> },
+  { id: 'FEDWIRE', ccy: ['USD'], eta: 'eta.sameDay', i: <Clock size={16} /> },
   { id: 'SEPA_INSTANT', ccy: ['EUR'], eta: 'eta.instant', i: <Zap size={16} /> },
   { id: 'SEPA', ccy: ['EUR'], eta: 'eta.1day', i: <Globe2 size={16} /> },
   { id: 'FPS', ccy: ['GBP'], eta: 'eta.instant', i: <Zap size={16} /> },
-  { id: 'ACH', ccy: ['USD'], eta: 'eta.1to3', i: <Clock size={16} /> },
+  { id: 'CHAPS', ccy: ['GBP'], eta: 'eta.sameDay', i: <Clock size={16} /> },
   { id: 'SPEI', ccy: ['MXN'], eta: 'eta.instant', i: <Zap size={16} /> },
-  { id: 'SWIFT', ccy: [...FIATS], eta: 'eta.1to5', i: <Globe2 size={16} /> },
+  { id: 'SWIFT', ccy: FIATS.filter((f) => f !== 'BRL'), eta: 'eta.1to5', i: <Globe2 size={16} /> },
 ]
 
 export default function Payments() {
@@ -43,7 +49,7 @@ export default function Payments() {
   const usd = convert(amt, asset, 'USD')
   const needsIban = ['SEPA', 'SEPA_INSTANT', 'SWIFT'].includes(rail) && /^[A-Z]{2}\d{2}/.test(ben.account.replace(/\s/g, '').toUpperCase())
   const ibanBad = needsIban && !validIBAN(ben.account)
-  const accountLabel = rail === 'PIX' ? t('pay.pixKey') : rail === 'INTERNAL' ? t('pay.tagOrEmail') : rail.startsWith('SEPA') || rail === 'SWIFT' ? 'IBAN / Account' : rail === 'FPS' ? 'Sort code + Account' : rail === 'ACH' ? 'Routing + Account' : rail === 'SPEI' ? 'CLABE' : t('acct.number')
+  const accountLabel = rail.startsWith('PIX') ? t('pay.pixKey') : rail === 'BOLETO' ? t('pay.boleto') : rail === 'INTERNAL' ? t('pay.tagOrEmail') : rail.startsWith('SEPA') || rail === 'SWIFT' ? 'IBAN / Account' : ['FPS', 'CHAPS'].includes(rail) ? 'Sort code + Account' : ['ACH', 'FEDNOW', 'RTP', 'FEDWIRE'].includes(rail) ? 'Routing (ABA) + Account' : rail === 'SPEI' ? 'CLABE' : t('acct.number')
   const internalDest = rail === 'INTERNAL' ? db.users.find((u) => u.tag === ben.account.replace(/^@/, '') || u.email === ben.account) : undefined
   const valid = amt > 0 && amt + fee <= bal && ben.account.length > 3 && (rail === 'INTERNAL' ? !!internalDest : ben.name.length > 2) && !ibanBad
   const bens = db.savedBeneficiaries.filter((b) => b.userId === me.id)
@@ -92,7 +98,7 @@ export default function Payments() {
                 <div className="grid sm:grid-cols-2 gap-4">
                   {rail !== 'INTERNAL' && <Field label={t('pay.benName')}><input className="input" value={ben.name} onChange={(e) => setBen({ ...ben, name: e.target.value })} /></Field>}
                   <Field label={accountLabel} hint={ibanBad ? <span className="text-rose-300">{t('pay.ibanInvalid')}</span> : internalDest ? <span className="text-mint-400">✓ {internalDest.name}</span> : undefined}><input className="input font-mono" value={ben.account} onChange={(e) => setBen({ ...ben, account: e.target.value })} /></Field>
-                  {rail !== 'INTERNAL' && rail !== 'PIX' && <Field label={t('kyc.country')}><select className="input" value={ben.country} onChange={(e) => setBen({ ...ben, country: e.target.value })}>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field>}
+                  {rail !== 'INTERNAL' && !rail.startsWith('PIX') && rail !== 'BOLETO' && <Field label={t('kyc.country')}><select className="input" value={ben.country} onChange={(e) => setBen({ ...ben, country: e.target.value })}>{COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select></Field>}
                   {rail === 'SWIFT' && <Field label={t('pay.bank')}><input className="input" value={ben.bank} onChange={(e) => setBen({ ...ben, bank: e.target.value })} placeholder="BIC / Bank name" /></Field>}
                   <Field label={t('pay.reference')}><input className="input" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={140} /></Field>
                 </div>

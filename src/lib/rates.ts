@@ -3,8 +3,10 @@ import type { Asset } from './assets'
 
 // Prices expressed in USD per 1 unit of asset (simulated market data feed).
 const BASE: Record<Asset, number> = {
-  USD: 1, BRL: 1 / 5.42, EUR: 1 / 0.921, GBP: 1 / 0.787, CNY: 1 / 7.18, JPY: 1 / 151.4, CHF: 1 / 0.884,
-  MXN: 1 / 17.15, ARS: 1 / 1052, CAD: 1 / 1.36,
+  USD: 1, BRL: 1 / 5.42, EUR: 1 / 0.921, GBP: 1 / 0.787, AUD: 1 / 1.52, NZD: 1 / 1.7, SGD: 1 / 1.34, HKD: 1 / 7.78,
+  JPY: 1 / 151.4, CNY: 1 / 7.18, INR: 1 / 84.5, THB: 1 / 34.5, AED: 1 / 3.6725, SAR: 1 / 3.75, QAR: 1 / 3.64,
+  KWD: 1 / 0.307, BHD: 1 / 0.376, OMR: 1 / 0.385, JOD: 1 / 0.709, ILS: 1 / 3.65, TRY: 1 / 34.8, BMD: 1,
+  MXN: 1 / 17.15, ZAR: 1 / 18.1, KES: 1 / 129, MAD: 1 / 9.95, MUR: 1 / 46,
   BTC: 98_450, ETH: 3_612, SOL: 212.4, USDT: 1.0002, USDC: 0.9999, DEPIX: 1 / 5.42,
 }
 const VOL: Partial<Record<Asset, number>> = { BTC: 0.0018, ETH: 0.0024, SOL: 0.0035, USDT: 0.00004, USDC: 0.00003 }
@@ -35,7 +37,7 @@ function tick() {
   const usd = { ...state.usd }
   const history = { ...state.history }
   for (const a of Object.keys(usd) as Asset[]) {
-    if (a === 'USD') continue
+    if (a === 'USD' || a === 'BMD') continue
     const v = VOL[a] ?? 0.0004
     let next = usd[a] * (1 + (Math.random() - 0.5) * v)
     if (a === 'USDT' || a === 'USDC') next = 1 + (next - 1) * 0.6

@@ -5,7 +5,7 @@ import { useMe } from './AppLayout'
 import { custBal } from '../../lib/store'
 import { fmtMoney, useT } from '../../lib/i18n'
 import { AssetIcon, PageHeader, Row, toast, Tabs, Field, Copy, useStepUp } from '../../components/ui'
-import { CRYPTOS, NETWORKS, type Crypto, type Fiat } from '../../lib/assets'
+import { CRYPTOS, FIATS, NETWORKS, type Crypto, type Fiat } from '../../lib/assets'
 import { onRamp, offRamp, pixPayload, networkFee } from '../../lib/engine'
 import { convert, useRates } from '../../lib/rates'
 import { validAddress } from '../../lib/validators'
@@ -72,7 +72,7 @@ function OnRamp() {
   }
   const start = () => { if (source === 'PIX') { setTimer(600); setStage('pay') } else step.ask(exec) }
   if (stage === 'pay') {
-    const payload = pixPayload('veltra.ramp@veltra.io', 'VELTRA IP SA', 'SAO PAULO', amt, 'RAMP' + sha256(me.id + amt).slice(0, 10).toUpperCase())
+    const payload = pixPayload('veltra.ramp@veltra.one', 'VELTRA IP SA', 'SAO PAULO', amt, 'RAMP' + sha256(me.id + amt).slice(0, 10).toUpperCase())
     return (
       <div className="card card-pad text-center">
         <div className="text-sm text-ink-300">{t('ramp.payPix')}</div>
@@ -100,7 +100,7 @@ function OnRamp() {
       <div className="flex items-center gap-3 text-sm font-semibold"><AssetIcon a={fiat} size={30} /><ArrowRight size={16} className="text-ink-400" /><AssetIcon a={crypto} size={30} /><span>{t('ramp.on')}: {fiat} → {crypto}</span></div>
       <div className="grid sm:grid-cols-2 gap-4">
         <Field label={t('ramp.payWith')}><select className="input" value={source} onChange={(e) => { const s = e.target.value as any; setSource(s); if (s === 'PIX') setFiat('BRL') }}><option value="PIX">PIX (BRL)</option><option value="BALANCE">{t('ramp.balance')}</option></select></Field>
-        <Field label={t('common.currency')}><select className="input" value={fiat} disabled={source === 'PIX'} onChange={(e) => setFiat(e.target.value as Fiat)}>{['BRL', 'USD', 'EUR', 'GBP', 'MXN'].map((f) => <option key={f}>{f}</option>)}</select></Field>
+        <Field label={t('common.currency')}><select className="input" value={fiat} disabled={source === 'PIX'} onChange={(e) => setFiat(e.target.value as Fiat)}>{FIATS.map((f) => <option key={f}>{f}</option>)}</select></Field>
         <Field label={t('common.amount')} hint={source === 'BALANCE' ? `${t('acct.balance')}: ${fmtMoney(custBal(db, me.id, fiat), fiat)}` : undefined}><input className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))} /></Field>
         <Field label={t('ramp.receive')}><select className="input" value={crypto} onChange={(e) => { const c = e.target.value as Crypto; setCrypto(c); setNetwork(NETWORKS[c][0]) }}>{CRYPTOS.map((c) => <option key={c} value={c}>{c === 'DEPIX' ? 'DePix' : c}</option>)}</select></Field>
       </div>
@@ -135,7 +135,7 @@ function OffRamp() {
   const [fiat, setFiat] = useState<Fiat>('BRL')
   const [amount, setAmount] = useState('200')
   const [source, setSource] = useState<'BALANCE' | 'EXTERNAL'>('BALANCE')
-  const [payout, setPayout] = useState<'PIX' | 'BALANCE' | 'SEPA' | 'ACH'>('PIX')
+  const [payout, setPayout] = useState<'PIX' | 'BALANCE' | 'SEPA' | 'ACH' | 'FPS' | 'SPEI'>('PIX')
   const [pixKey, setPixKey] = useState(me.pixKeys[0]?.value ?? '')
   const [stage, setStage] = useState<'form' | 'deposit' | 'processing' | 'done'>('form')
   const [res, setRes] = useState<Tx | null>(null)
@@ -147,7 +147,7 @@ function OffRamp() {
   const out = Math.max(0, gross - fee)
   const bal = custBal(db, me.id, crypto)
   const ok = amt > 0 && out > 0 && (source === 'EXTERNAL' || amt <= bal) && (payout !== 'PIX' || pixKey.length > 3)
-  const depAddr = useMemo(() => { const h = sha256('off' + me.id + crypto + network); return network.startsWith('Tron') ? 'T' + h.slice(0, 33) : network === 'Liquid Network' ? 'lq1qq' + h.slice(0, 50) : network === 'Bitcoin' ? 'bc1q' + h.slice(0, 38) : '0x' + h.slice(0, 40) }, [me.id, crypto, network])
+  const depAddr = useMemo(() => { const h = sha256('off' + me.id + crypto + network); return network.startsWith('Tron') ? 'T' + h.slice(0, 33) : network === 'Liquid Network' ? 'lq1qq' + h.slice(0, 50) : network === 'Stellar' ? 'G' + (h + h).slice(0, 55).toUpperCase().replace(/[^A-Z2-7]/g, 'Q') : network === 'Bitcoin' ? 'bc1q' + h.slice(0, 38) : '0x' + h.slice(0, 40) }, [me.id, crypto, network])
   const exec = async () => {
     setStage('processing')
     if (source === 'EXTERNAL') for (let i = 1; i <= 3; i++) { setConfs(i); await sleep(700) }
@@ -185,8 +185,8 @@ function OffRamp() {
         <Field label={t('common.asset')}><select className="input" value={crypto} onChange={(e) => { const c = e.target.value as Crypto; setCrypto(c); setNetwork(NETWORKS[c][0]) }}>{CRYPTOS.map((c) => <option key={c} value={c}>{c === 'DEPIX' ? 'DePix' : c}</option>)}</select></Field>
         {source === 'EXTERNAL' && <Field label={t('tx.network')}><select className="input" value={network} onChange={(e) => setNetwork(e.target.value)}>{NETWORKS[crypto].map((n) => <option key={n}>{n}</option>)}</select></Field>}
         <Field label={t('common.amount')} hint={source === 'BALANCE' ? `${t('acct.balance')}: ${fmtMoney(bal, crypto)}` : undefined}><input className="input text-lg font-bold" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.').replace(/[^\d.]/g, ''))} /></Field>
-        <Field label={t('ramp.payout')}><select className="input" value={payout} onChange={(e) => { const p = e.target.value as any; setPayout(p); setFiat(p === 'PIX' ? 'BRL' : p === 'SEPA' ? 'EUR' : p === 'ACH' ? 'USD' : fiat) }}><option value="PIX">PIX (BRL)</option><option value="SEPA">SEPA (EUR)</option><option value="ACH">ACH (USD)</option><option value="BALANCE">{t('ramp.toBalance')}</option></select></Field>
-        {payout === 'BALANCE' && <Field label={t('common.currency')}><select className="input" value={fiat} onChange={(e) => setFiat(e.target.value as Fiat)}>{['BRL', 'USD', 'EUR', 'GBP', 'MXN'].map((f) => <option key={f}>{f}</option>)}</select></Field>}
+        <Field label={t('ramp.payout')}><select className="input" value={payout} onChange={(e) => { const p = e.target.value as any; setPayout(p); setFiat(p === 'PIX' ? 'BRL' : p === 'SEPA' ? 'EUR' : p === 'ACH' ? 'USD' : p === 'FPS' ? 'GBP' : p === 'SPEI' ? 'MXN' : fiat) }}><option value="PIX">PIX (BRL)</option><option value="SEPA">SEPA (EUR)</option><option value="ACH">ACH (USD)</option><option value="FPS">Faster Payments (GBP)</option><option value="SPEI">SPEI (MXN)</option><option value="BALANCE">{t('ramp.toBalance')}</option></select></Field>
+        {payout === 'BALANCE' && <Field label={t('common.currency')}><select className="input" value={fiat} onChange={(e) => setFiat(e.target.value as Fiat)}>{FIATS.map((f) => <option key={f}>{f}</option>)}</select></Field>}
         {payout === 'PIX' && <Field label={t('pay.pixKey')}><input className="input" value={pixKey} onChange={(e) => setPixKey(e.target.value)} /></Field>}
       </div>
       <div className="rounded-2xl bg-ink-900 border border-white/5 p-4">
@@ -194,7 +194,7 @@ function OffRamp() {
         <Row k={t('fx.rate')} v={`1 ${crypto} = ${fmtMoney(convert(1, crypto, fiat), fiat)}`} />
         <Row k={t('ramp.fee', { p: db.fees.ramp.offPct })} v={fmtMoney(fee, fiat)} />
         <Row k={t('fx.youGet')} v={<span className="text-mint-400">{fmtMoney(out, fiat)}</span>} strong />
-        <Row k={t('pay.eta')} v={payout === 'PIX' ? t('eta.instant') : payout === 'BALANCE' ? t('eta.instant') : t('eta.1day')} />
+        <Row k={t('pay.eta')} v={['PIX', 'BALANCE', 'FPS', 'SPEI'].includes(payout) ? t('eta.instant') : t('eta.1day')} />
       </div>
       <button disabled={!ok} onClick={() => source === 'EXTERNAL' ? setStage('deposit') : step.ask(exec)} className="btn-primary w-full h-12">{t('ramp.continue')}</button>
       {step.el}

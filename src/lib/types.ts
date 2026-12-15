@@ -48,7 +48,7 @@ export interface JournalEntry { id: string; ts: number; ref: string; memo: strin
 
 export type TxType =
   | 'deposit' | 'withdrawal' | 'transfer_out' | 'transfer_in' | 'fx' | 'crypto_buy' | 'crypto_sell'
-  | 'crypto_send' | 'crypto_receive' | 'onramp' | 'offramp' | 'card' | 'pos' | 'fee' | 'refund' | 'adjustment'
+  | 'crypto_send' | 'crypto_receive' | 'onramp' | 'offramp' | 'card' | 'card_topup' | 'pos' | 'fee' | 'refund' | 'adjustment'
 
 export type TxStatus = 'completed' | 'pending_review' | 'blocked' | 'failed' | 'reversed' | 'rejected'
 
@@ -98,6 +98,10 @@ export interface Card {
   createdAt: number
   spentToday: number
   label: string
+  /** crypto card: prepaid USD balance loaded from stablecoins */
+  prepaid?: boolean
+  wallets?: { applePay: boolean; googlePay: boolean }
+  threeDS?: boolean
 }
 
 export interface KycDoc { type: string; name: string; status: 'ok' | 'warn' | 'fail'; checks: Record<string, boolean>; preview?: string }
@@ -175,11 +179,13 @@ export interface Audit { id: string; ts: number; actor: string; action: string; 
 export interface FeeConfig {
   fxSpread: Record<Tier, number>
   fxWeekendMarkup: number
+  /** per-currency FX markup % (applied on the higher leg of a fiat pair) */
+  fxCcy: Record<string, number>
   cryptoSpread: Record<Tier, number>
   rails: Record<string, { fixedUSD: number; pct: number }>
   ramp: { onPct: number; offPct: number; minUSD: number }
   pos: { mdrPix: number; mdrCrypto: number; mdrCard: number; conversionPct: number }
-  card: { intlFxPct: number; atmFreeUSD: number; atmPct: number; cryptoCardPct: number; physicalIssueUSD: number }
+  card: { intlFxPct: number; atmFreeUSD: number; atmPct: number; cryptoCardPct: number; physicalIssueUSD: number; cryptoIssueUSD: number; topUpPct: number; monthlyUSD: number }
   network: Record<string, number>
   plans: Record<Tier, number>
   iof: { fxPct: number; cardIntlPct: number }
