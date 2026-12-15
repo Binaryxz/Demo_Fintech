@@ -8,5 +8,6 @@ import { F } from './dict/f'
 import { G } from './dict/g'
 import { H } from './dict/h'
 import { I } from './dict/i'
+import { J } from './dict/j'
 
-export const DICT: Record<string, string[]> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I }
+export const DICT: Record<string, string[]> = { ...A, ...B, ...C, ...D, ...E, ...F, ...G, ...H, ...I, ...J }

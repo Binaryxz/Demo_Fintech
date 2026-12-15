@@ -121,7 +121,8 @@ function mustUser(d: DB, userId: string) {
 
 // ---------------------------------------------------------------- operations
 export function feeForRail(d: DB, rail: string, amount: number, asset: Asset) {
-  const f = d.fees.rails[rail] ?? { fixedUSD: 0, pct: 0 }
+  const key = rail === 'SWIFT' && (asset === 'USD' || asset === 'EUR') && d.fees.rails['SWIFT_' + asset] ? 'SWIFT_' + asset : rail
+  const f = d.fees.rails[key] ?? { fixedUSD: 0, pct: 0 }
   return r2(convert(f.fixedUSD, 'USD', asset) + (amount * f.pct) / 100, asset)
 }
 
@@ -167,7 +168,8 @@ export function sendFiat(inp: SendInput) {
 
 export function quoteFx(d: DB, user: User, from: Asset, to: Asset, amount: number, ts = now()) {
   const crypto = isCrypto(from) || isCrypto(to)
-  const spreadPct = crypto ? d.fees.cryptoSpread[user.tier] : d.fees.fxSpread[user.tier] + (isWeekend(ts) ? d.fees.fxWeekendMarkup : 0)
+  const ccyPct = crypto ? 0 : Math.max(d.fees.fxCcy?.[from] ?? 0, d.fees.fxCcy?.[to] ?? 0)
+  const spreadPct = crypto ? d.fees.cryptoSpread[user.tier] : +(d.fees.fxSpread[user.tier] + ccyPct + (isWeekend(ts) ? d.fees.fxWeekendMarkup : 0)).toFixed(4)
   const fee = r2((amount * spreadPct) / 100, from)
   const iofPct = jurisdictionOf(user.country) === 'BR' && from === 'BRL' && !crypto ? d.fees.iof.fxPct : 0
   const iof = r2((amount * iofPct) / 100, from)
@@ -242,7 +244,7 @@ export function onRamp(userId: string, opts: { fiat: Fiat; amount: number; crypt
 }
 
 /** Off-ramp: crypto (from balance or external deposit) → fiat paid out by PIX/SEPA/ACH or credited to balance */
-export function offRamp(userId: string, opts: { crypto: Crypto; amount: number; fiat: Fiat; source: 'BALANCE' | 'EXTERNAL'; payout: 'BALANCE' | 'PIX' | 'SEPA' | 'ACH'; payoutTo?: string; network?: string; ts?: number }) {
+export function offRamp(userId: string, opts: { crypto: Crypto; amount: number; fiat: Fiat; source: 'BALANCE' | 'EXTERNAL'; payout: 'BALANCE' | 'PIX' | 'SEPA' | 'ACH' | 'FPS' | 'SPEI'; payoutTo?: string; network?: string; ts?: number }) {
   return run((d) => {
     const u = mustUser(d, userId)
     const mid = convert(1, opts.crypto, opts.fiat)
@@ -294,6 +296,18 @@ export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card
       limits: opts.limits ?? { perTxUSD: 5000, dailyUSD: 10000, atmUSD: 1000 }, controls: { online: true, contactless: true, atm: true, abroad: true, magstripe: false, gambling: false },
       createdAt: now(), spentToday: 0, label: opts.label ?? (opts.kind === 'crypto' ? 'Crypto Card' : 'Debit Card'),
     }
+    if (opts.kind === 'crypto') {
+      card.prepaid = true
+      card.wallets = { applePay: true, googlePay: true }
+      card.threeDS = true
+      const issue = d.fees.card.cryptoIssueUSD ?? 0
+      if (issue > 0) {
+        const fa = isCrypto(opts.fundingAsset) ? opts.fundingAsset : 'USDT'
+        const fee = r2(convert(issue, 'USD', fa), fa)
+        if (custBal(d, u.id, fa) < fee) throw new OpError('INSUFFICIENT_FUNDS', [`Issuance fee ${fee} ${fa}`])
+        postJournal(d, card.id, 'Crypto card issuance fee', [line(A.cust(u.id, fa), fa, fee, 0), line(A.rev('card_issuance'), fa, 0, fee)])
+      }
+    }
     if (opts.form === 'physical' && d.fees.card.physicalIssueUSD > 0) {
       const fee = r2(convert(d.fees.card.physicalIssueUSD, 'USD', 'BRL'), 'BRL')
       if (custBal(d, u.id, 'BRL') >= fee) postJournal(d, card.id, 'Physical card issuance fee', [line(A.cust(u.id, 'BRL'), 'BRL', fee, 0), line(A.rev('card_issuance'), 'BRL', 0, fee)])
@@ -301,6 +315,33 @@ export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card
     d.cards.push(card)
     audit(d, opts.actor ?? u.email, 'CARD_ISSUED', card.id, `${u.email} · ${opts.kind}/${opts.form} ${opts.brand} ••${card.pan.slice(-4)}`)
     return card
+  })
+}
+
+/** prepaid USD balance loaded on a crypto card */
+export function cardBalance(d: DB, cardId: string) {
+  return -(d.balances[A.card(cardId)]?.USD ?? 0)
+}
+
+/** load a crypto card from a stablecoin pocket (USDT / USDC / DePix) */
+export function topUpCard(cardId: string, asset: Asset, amount: number, ts?: number) {
+  return run((d) => {
+    const card = d.cards.find((c) => c.id === cardId)
+    if (!card) throw new OpError('CARD_NOT_FOUND')
+    if (card.kind !== 'crypto') throw new OpError('NOT_CRYPTO_CARD')
+    if (card.status === 'cancelled') throw new OpError('CARD_DECLINED', ['Card cancelled'])
+    if (!(amount > 0)) throw new OpError('INVALID_AMOUNT')
+    const u = mustUser(d, card.userId)
+    const fee = r2((amount * (d.fees.card.topUpPct ?? 0)) / 100, asset)
+    const out = r2(convert(amount - fee, asset, 'USD'), 'USD')
+    const lines = swapLines(A.cust(u.id, asset), asset, amount, fee, 'card_topup', A.card(card.id), 'USD', out)
+    const tx = execTx(d, {
+      user: u, type: 'card_topup', amount, asset, toAmount: out, toAsset: 'USD', fee, feeAsset: asset, rate: convert(1, asset, 'USD'),
+      rail: card.brand, cardId: card.id, counterparty: { name: `${card.label} ••${card.pan.slice(-4)}`, country: u.country },
+      description: `Card top-up ${asset} → USD ••${card.pan.slice(-4)}`, lines, custLeg: { acct: A.cust(u.id, asset), asset, amount, dir: 'out' }, ts,
+    })
+    audit(d, u.email, 'CARD_TOPUP', tx.id, `${amount} ${asset} → ${out} USD`)
+    return tx
   })
 }
 
@@ -346,6 +387,7 @@ export function cardPurchase(cardId: string, m: { name: string; ccy: Asset; mcc:
     if (usd > card.limits.perTxUSD) deny('Per-transaction limit exceeded')
     if (card.spentToday + usd > card.limits.dailyUSD) deny('Daily card limit exceeded')
     // choose funding: crypto card → funding asset; debit → same-currency pocket if enough, else funding asset (auto-FX)
+    if (card.prepaid) return prepaidPurchase(d, card, u, m, amount, usd, ts)
     let fund: Asset = card.fundingAsset
     if (card.kind === 'debit' && custBal(d, u.id, m.ccy) >= amount) fund = m.ccy
     let feePct = 0
@@ -375,6 +417,30 @@ export function cardPurchase(cardId: string, m: { name: string; ccy: Asset; mcc:
 }
 
 // ---------------------------------------------------------------- compliance actions
+function prepaidPurchase(d: DB, card: Card, u: User, m: { name: string; ccy: Asset; mcc: string; country: string; online: boolean }, amount: number, usd: number, ts?: number) {
+  let feePct = d.fees.card.cryptoCardPct
+  if (m.mcc === '6011' && usd > d.fees.card.atmFreeUSD) feePct += d.fees.card.atmPct
+  const base = m.ccy === 'USD' ? amount : r2(convert(amount, m.ccy, 'USD'), 'USD')
+  const fee = r2((base * feePct) / 100, 'USD')
+  const gross = r2(base + fee, 'USD')
+  const bal = cardBalance(d, card.id)
+  if (bal + 1e-9 < gross) throw new OpError('CARD_DECLINED', [`Insufficient card balance ${bal.toFixed(2)} USD`])
+  const lines = swapLines(A.card(card.id), 'USD', gross, fee, 'card', A.scheme(m.ccy), m.ccy, amount)
+  const tx = execTx(d, {
+    user: u, type: 'card', amount: gross, asset: 'USD', toAmount: amount, toAsset: m.ccy, fee, feeAsset: 'USD', rate: convert(1, 'USD', m.ccy),
+    rail: card.brand, merchant: m.name, mcc: m.mcc, counterparty: { name: m.name, country: m.country }, cardId: card.id,
+    description: `${m.name}${m.mcc === '6011' ? ' (ATM)' : ''}${m.online && card.threeDS ? ' · 3DS' : ''}`, lines, ts, usd,
+  })
+  if (tx.status === 'pending_review') {
+    // card auth cannot wait → reverse and decline
+    const je = postJournal(d, tx.id, `Authorization reversed: ${tx.description}`, lines.map((l) => ({ ...l, dr: l.cr, cr: l.dr })))
+    tx.journalIds = [...tx.journalIds, je.id]
+    tx.status = 'rejected'
+  }
+  if (tx.status === 'completed') { const ci = d.cards.findIndex((c) => c.id === card.id); d.cards[ci] = { ...d.cards[ci], spentToday: d.cards[ci].spentToday + usd } }
+  return tx
+}
+
 export function releaseHold(d: DB, tx: Tx, approve: boolean, actor: string) {
   if (!tx.hold) return
   const h = tx.hold

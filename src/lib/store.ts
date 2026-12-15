@@ -3,8 +3,8 @@ import type { Asset } from './assets'
 import type { DB, JournalLine, JournalEntry, Audit, User } from './types'
 import { randomHex, sha256 } from './crypto'
 
-const KEY = 'veltra.db.v7'
-const SIG_KEY = 'veltra.db.v7.sig'
+const KEY = 'veltra.db.v8'
+const SIG_KEY = 'veltra.db.v8.sig'
 const PEPPER = 'veltra-demo-integrity-pepper'
 
 export const uid = (p: string) => `${p}_${randomHex(5)}`
@@ -100,6 +100,7 @@ export const A = {
   hot: (a: Asset) => `A:wallet:hot:${a}`,
   fxpos: (a: Asset) => `E:fx_position:${a}`,
   scheme: (a: Asset) => `L:card_scheme:${a}`,
+  card: (cardId: string) => `L:card_prepaid:${cardId}`,
   rev: (k: string) => `R:fees:${k}`,
   netExp: (a: Asset) => `X:network_fees:${a}`,
   capital: (a: Asset) => `E:capital:${a}`,

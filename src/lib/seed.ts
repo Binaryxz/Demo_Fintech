@@ -1,7 +1,7 @@
 import type { DB, User, KycApp, Merchant } from './types'
 import { makeCredential, randomBase32, randomHex } from './crypto'
 import { getDB, mutate, uid, A, postJournal, audit } from './store'
-import { deposit, exchange, sendFiat, sendCrypto, cardPurchase, issueCard, onRamp, offRamp, createCharge, settleCharge, MERCHANTS } from './engine'
+import { deposit, exchange, sendFiat, sendCrypto, cardPurchase, issueCard, topUpCard, onRamp, offRamp, createCharge, settleCharge, MERCHANTS } from './engine'
 import { scoreOnboarding, screenName } from './compliance'
 import { createTicket } from './support'
 import type { Asset } from './assets'
@@ -130,19 +130,26 @@ export function seedBase(): DB {
     ],
     fees: {
       fxSpread: { standard: 0.5, plus: 0.3, premium: 0.15, metal: 0 }, fxWeekendMarkup: 0.5,
+      fxCcy: { USD: 0, BRL: 0, EUR: 0.3, GBP: 0.5, AUD: 0.5, NZD: 0.5, SGD: 0.5, HKD: 0.5, JPY: 0.5, CNY: 0.5, INR: 0.5, THB: 0.5, AED: 0.5, SAR: 0.5, QAR: 0.5, KWD: 0.5, BHD: 0.5, OMR: 0.5, JOD: 0.5, ILS: 0.5, TRY: 0.5, BMD: 0.5, MXN: 0.5, ZAR: 0.5, KES: 0.5, MAD: 0.5, MUR: 0.5 },
       cryptoSpread: { standard: 1.49, plus: 1.25, premium: 0.99, metal: 0.49 },
-      rails: { PIX: { fixedUSD: 0, pct: 0 }, TED: { fixedUSD: 0, pct: 0 }, INTERNAL: { fixedUSD: 0, pct: 0 }, SEPA: { fixedUSD: 0.3, pct: 0 }, SEPA_INSTANT: { fixedUSD: 0.5, pct: 0 }, FPS: { fixedUSD: 0.3, pct: 0 }, ACH: { fixedUSD: 1, pct: 0 }, SWIFT: { fixedUSD: 9, pct: 0.1 }, SPEI: { fixedUSD: 0.5, pct: 0 } },
+      rails: {
+        PIX: { fixedUSD: 0, pct: 0 }, PIX_SAFE: { fixedUSD: 0, pct: 0 }, TED: { fixedUSD: 0, pct: 0 }, BOLETO: { fixedUSD: 0.5, pct: 0 }, INTERNAL: { fixedUSD: 0, pct: 0 },
+        ACH: { fixedUSD: 1, pct: 0 }, FEDNOW: { fixedUSD: 3, pct: 0 }, RTP: { fixedUSD: 3, pct: 0 }, FEDWIRE: { fixedUSD: 25, pct: 0 },
+        SEPA: { fixedUSD: 2, pct: 0 }, SEPA_INSTANT: { fixedUSD: 2, pct: 0 }, FPS: { fixedUSD: 1.5, pct: 0 }, CHAPS: { fixedUSD: 40, pct: 0 },
+        SPEI: { fixedUSD: 0.5, pct: 0 },
+        SWIFT: { fixedUSD: 70, pct: 0 }, SWIFT_USD: { fixedUSD: 50, pct: 0 }, SWIFT_EUR: { fixedUSD: 50, pct: 0 },
+      },
       ramp: { onPct: 0.9, offPct: 0.9, minUSD: 1 },
       pos: { mdrPix: 0.49, mdrCrypto: 0.89, mdrCard: 1.99, conversionPct: 0.3 },
-      card: { intlFxPct: 0, atmFreeUSD: 200, atmPct: 2, cryptoCardPct: 1, physicalIssueUSD: 6.99 },
-      network: { Bitcoin: 2.5, Lightning: 0.01, Ethereum: 3, 'Ethereum (ERC-20)': 4, Arbitrum: 0.2, Base: 0.1, Polygon: 0.1, Solana: 0.05, 'Tron (TRC-20)': 1, 'Liquid Network': 0.05 },
+      card: { intlFxPct: 0, atmFreeUSD: 200, atmPct: 2, cryptoCardPct: 1, physicalIssueUSD: 6.99, cryptoIssueUSD: 10, topUpPct: 3, monthlyUSD: 2 },
+      network: { Bitcoin: 2.5, Lightning: 0.01, Ethereum: 3, 'Ethereum (ERC-20)': 4, Arbitrum: 0.2, Base: 0.1, Polygon: 0.1, Solana: 0.05, 'Tron (TRC-20)': 1, 'BNB Smart Chain (BEP-20)': 0.3, Stellar: 0.01, 'Liquid Network': 0.05 },
       plans: { standard: 0, plus: 3.99, premium: 9.99, metal: 16.99 },
       iof: { fxPct: 3.5, cardIntlPct: 3.5 },
     },
     rules,
   }
   // treasury capital
-  const caps: [Asset, number][] = [['BRL', 50_000_000], ['USD', 20_000_000], ['EUR', 10_000_000], ['GBP', 4_000_000], ['CNY', 30_000_000], ['JPY', 500_000_000], ['MXN', 50_000_000], ['CHF', 2_000_000], ['ARS', 900_000_000], ['CAD', 3_000_000], ['BTC', 250], ['ETH', 3_000], ['SOL', 40_000], ['USDT', 15_000_000], ['USDC', 10_000_000], ['DEPIX', 20_000_000]]
+  const caps: [Asset, number][] = [['BRL', 50_000_000], ['USD', 20_000_000], ['EUR', 10_000_000], ['GBP', 4_000_000], ['CNY', 30_000_000], ['JPY', 500_000_000], ['MXN', 50_000_000], ['AUD', 5_000_000], ['NZD', 2_000_000], ['SGD', 4_000_000], ['HKD', 20_000_000], ['INR', 200_000_000], ['THB', 80_000_000], ['AED', 15_000_000], ['SAR', 15_000_000], ['QAR', 10_000_000], ['KWD', 800_000], ['BHD', 800_000], ['OMR', 800_000], ['JOD', 1_000_000], ['ILS', 8_000_000], ['TRY', 60_000_000], ['BMD', 1_000_000], ['ZAR', 30_000_000], ['KES', 200_000_000], ['MAD', 15_000_000], ['MUR', 50_000_000], ['BTC', 250], ['ETH', 3_000], ['SOL', 40_000], ['USDT', 15_000_000], ['USDC', 10_000_000], ['DEPIX', 20_000_000]]
   for (const [a, v] of caps) postJournal(db, 'genesis', `Initial capital ${a}`, [{ acct: a.length > 3 || ['BTC', 'ETH', 'SOL'].includes(a) ? A.hot(a) : A.bank(a), asset: a, dr: v, cr: 0 }, { acct: A.capital(a), asset: a, dr: 0, cr: v }], Date.now() - 500 * DAY)
   audit(db, 'system', 'GENESIS', 'ledger', 'Ledger initialised with treasury capital')
   return db
@@ -174,6 +181,7 @@ export function populate() {
   const c1 = issueCard(lucas.id, { kind: 'debit', form: 'physical', brand: 'VISA', design: 'aurora', fundingAsset: 'BRL', label: 'Main · Visa Infinite' })
   mutate((dd) => { const i = dd.cards.findIndex((c) => c.id === c1.id); dd.cards[i] = { ...dd.cards[i], status: 'active' } })
   const c2 = issueCard(lucas.id, { kind: 'crypto', form: 'virtual', brand: 'MASTERCARD', design: 'mint', fundingAsset: 'USDT', label: 'Crypto · USDT' })
+  safe(() => topUpCard(c2.id, 'USDT', 800, t(10)))
   issueCard(lucas.id, { kind: 'debit', form: 'virtual', brand: 'MASTERCARD', design: 'midnight', fundingAsset: 'USD', label: 'Online shopping' })
   const buys: [string, number, number][] = [['Amazon EU', 89.9, 9], ['Uber Trip', 23.4, 7], ['Starbucks Lisboa', 6.8, 7], ['Pão de Açúcar', 412.3, 4], ['Apple.com', 19.99, 3], ['Harrods London', 245, 3], ['Tmall 天猫', 388, 2], ['iFood', 76.5, 1], ['Netflix', 15.49, 1], ['Uniqlo Tokyo', 6900, 0.5]]
   buys.forEach(([name, amt, days], i) => safe(() => cardPurchase(i % 3 === 0 ? c2.id : c1.id, MERCHANTS.find((m) => m.name === name)! as any, amt, t(days))))

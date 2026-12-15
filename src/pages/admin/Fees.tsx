@@ -28,6 +28,9 @@ export default function Fees() {
           <table className="tbl"><thead><tr><th>Plan</th><th>FX spread</th><th>Crypto spread</th><th>{t('adm.monthly')}</th></tr></thead>
             <tbody>{TIERS.map((tier) => <tr key={tier}><td className="capitalize font-semibold">{tier}</td><td><Num v={f.fxSpread[tier]} suffix="%" on={(n) => setF({ ...f, fxSpread: { ...f.fxSpread, [tier]: n } })} /></td><td><Num v={f.cryptoSpread[tier]} suffix="%" on={(n) => setF({ ...f, cryptoSpread: { ...f.cryptoSpread, [tier]: n } })} /></td><td><Num v={f.plans[tier]} suffix="$" on={(n) => setF({ ...f, plans: { ...f.plans, [tier]: n } })} /></td></tr>)}</tbody></table>
           <div className="flex items-center justify-between mt-4"><span className="text-sm text-ink-300">{t('adm.weekendMarkup')}</span><div className="w-32"><Num v={f.fxWeekendMarkup} suffix="%" on={(n) => setF({ ...f, fxWeekendMarkup: n })} /></div></div>
+          <div className="font-bold mt-6 mb-1">{t('adm.fxCcy')}</div>
+          <div className="text-[11px] text-ink-400 mb-3">{t('adm.fxCcyD')}</div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{Object.entries(f.fxCcy ?? {}).map(([k, v]) => <div key={k} className="flex items-center gap-2"><span className="text-xs text-ink-300 w-9">{k}</span><div className="flex-1"><Num v={v} suffix="%" on={(n) => setF({ ...f, fxCcy: { ...f.fxCcy, [k]: n } })} /></div></div>)}</div>
         </div>
         <div className="card card-pad">
           <div className="font-bold mb-4">{t('adm.railFees')}</div>
@@ -42,7 +45,7 @@ export default function Fees() {
         </div>
         <div className="card card-pad">
           <div className="font-bold mb-4">{t('adm.cardFees')}</div>
-          {([['intlFxPct', 'Intl FX markup %'], ['atmFreeUSD', 'Free ATM / month (USD)'], ['atmPct', 'ATM fee above free %'], ['cryptoCardPct', 'Crypto card conversion %'], ['physicalIssueUSD', 'Physical card issuance (USD)']] as const).map(([k, label]) => (
+          {([['intlFxPct', 'Intl FX markup %'], ['atmFreeUSD', 'Free ATM / month (USD)'], ['atmPct', 'ATM fee above free %'], ['cryptoCardPct', 'Crypto card conversion %'], ['physicalIssueUSD', 'Physical card issuance (USD)'], ['cryptoIssueUSD', t('adm.cryptoIssueUSD')], ['topUpPct', t('adm.topUpPct')], ['monthlyUSD', t('adm.monthlyUSD')]] as const).map(([k, label]) => (
             <div key={k} className="flex items-center justify-between py-1.5"><span className="text-sm text-ink-300">{label}</span><div className="w-32"><Num v={f.card[k]} on={(n) => setF({ ...f, card: { ...f.card, [k]: n } })} /></div></div>
           ))}
           <div className="font-bold mt-6 mb-3">IOF (BR)</div>

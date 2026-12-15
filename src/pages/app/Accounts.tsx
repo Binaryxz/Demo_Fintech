@@ -118,7 +118,7 @@ export function DepositModal({ open, onClose, initial = 'BRL' }: { open: boolean
   const amt = +amount || 0
   const addr = useMemo(() => {
     const h = sha256(me.id + crypto + network)
-    return network.startsWith('Tron') ? 'T' + h.slice(0, 33).replace(/[0lIO]/g, 'x') : network === 'Bitcoin' ? 'bc1q' + h.slice(0, 38) : network === 'Lightning' ? 'lnbc1' + h.slice(0, 50) : network === 'Solana' ? h.slice(0, 44).replace(/[0lIO]/g, 'z') : network === 'Liquid Network' ? 'lq1qq' + h.slice(0, 50) : '0x' + h.slice(0, 40)
+    return network.startsWith('Tron') ? 'T' + h.slice(0, 33).replace(/[0lIO]/g, 'x') : network === 'Bitcoin' ? 'bc1q' + h.slice(0, 38) : network === 'Lightning' ? 'lnbc1' + h.slice(0, 50) : network === 'Solana' ? h.slice(0, 44).replace(/[0lIO]/g, 'z') : network === 'Liquid Network' ? 'lq1qq' + h.slice(0, 50) : network === 'Stellar' ? 'G' + (h + h).slice(0, 55).toUpperCase().replace(/[^A-Z2-7]/g, 'Q') : '0x' + h.slice(0, 40)
   }, [me.id, crypto, network])
   const simulate = async () => {
     setBusy(true)

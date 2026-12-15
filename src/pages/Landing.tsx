@@ -60,7 +60,7 @@ export default function Landing() {
       <section className="border-b border-black/5">
         <div className="max-w-7xl mx-auto px-5 py-10 flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
           <span className="text-sm text-black/45 w-full md:w-auto text-center">{t('lp.rails')}</span>
-          {['PIX', 'ACH', 'SEPA', 'FPS', 'SWIFT', 'VISA', 'Mastercard', 'USDT', 'USDC'].map((r) => <span key={r} className="text-xl md:text-2xl font-bold tracking-tight text-black/35">{r}</span>)}
+          {['PIX', 'FedNow', 'ACH', 'SEPA', 'FPS', 'CHAPS', 'SPEI', 'SWIFT', 'VISA', 'Mastercard', 'USDT', 'USDC'].map((r) => <span key={r} className="text-xl md:text-2xl font-bold tracking-tight text-black/35">{r}</span>)}
         </div>
       </section>
 
@@ -163,7 +163,7 @@ function ScreenHome() {
   )
 }
 function ScreenAccounts() {
-  const rows: [string, string, string, string][] = [['🇺🇸', 'US Dollar', '$12,480.36', 'ACH · 0291'], ['🇪🇺', 'Euro', '€3,210.90', 'SEPA · DE89'], ['🇧🇷', 'Real brasileiro', 'R$18.420,00', 'PIX'], ['🇬🇧', 'British Pound', '£940.12', 'FPS · 04-00-04'], ['🇨🇳', 'Chinese Yuan', '¥2,100.00', 'SWIFT']]
+  const rows: [string, string, string, string][] = [['🇺🇸', 'US Dollar', '$12,480.36', 'ACH · 0291'], ['🇪🇺', 'Euro', '€3,210.90', 'SEPA · DE89'], ['🇧🇷', 'Real brasileiro', 'R$18.420,00', 'PIX'], ['🇬🇧', 'British Pound', '£940.12', 'FPS · 04-00-04'], ['🇦🇪', 'UAE Dirham', 'AED 2,100.00', 'SWIFT'], ['🇸🇬', 'Singapore Dollar', 'S$860.40', 'SWIFT']]
   return (
     <div className="px-5 pt-6">
       <div className="text-[22px] font-bold">Accounts</div>
