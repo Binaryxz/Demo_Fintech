@@ -2,7 +2,7 @@
 // an office whose address is empty is not shown.
 export const COMPANY = {
   legalName: 'Veltra Financial Technologies',
-  emails: { general: 'hello@veltra.io', support: 'support@veltra.io', press: 'press@veltra.io', compliance: 'compliance@veltra.io' },
+  emails: { general: 'hello@veltra.one', support: 'support@veltra.one', press: 'press@veltra.one', compliance: 'compliance@veltra.one' },
   offices: [
     { city: 'São Paulo', address: '', phone: '' },
     { city: 'London', address: '', phone: '' },

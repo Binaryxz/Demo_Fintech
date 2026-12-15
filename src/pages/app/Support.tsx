@@ -59,7 +59,7 @@ export default function Support() {
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3"><MessageSquare size={16} className="text-mint-400" /><div><div className="font-semibold">{t('sup.chat247')}</div><div className="text-[11px] text-ink-400">{t('sup.chatSla')}</div></div></div>
                 <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3"><Phone size={16} className="text-mint-400" /><div><div className="font-semibold">{jur === 'BR' ? '0800 000 0000 · SAC' : jur === 'US' ? '+1 (800) 000-0000' : '+351 800 000 000'}</div><div className="text-[11px] text-ink-400">{t('sup.phoneInfo')}</div></div></div>
-                <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3"><Mail size={16} className="text-mint-400" /><div><div className="font-semibold">{jur === 'BR' ? 'ouvidoria@veltra.io' : 'complaints@veltra.io'}</div><div className="text-[11px] text-ink-400">{t(jur === 'BR' ? 'sup.ombudsman.br' : jur === 'US' ? 'sup.ombudsman.us' : 'sup.ombudsman.eu')}</div></div></div>
+                <div className="flex items-center gap-3 rounded-xl bg-ink-900 p-3"><Mail size={16} className="text-mint-400" /><div><div className="font-semibold">{jur === 'BR' ? 'ouvidoria@veltra.one' : 'complaints@veltra.one'}</div><div className="text-[11px] text-ink-400">{t(jur === 'BR' ? 'sup.ombudsman.br' : jur === 'US' ? 'sup.ombudsman.us' : 'sup.ombudsman.eu')}</div></div></div>
               </div>
             </div>
             <div className="card card-pad text-xs text-ink-300">{t('sup.phishing', { c: me.antiPhishing ?? '—' })}</div>

@@ -72,7 +72,7 @@ function OnRamp() {
   }
   const start = () => { if (source === 'PIX') { setTimer(600); setStage('pay') } else step.ask(exec) }
   if (stage === 'pay') {
-    const payload = pixPayload('veltra.ramp@veltra.io', 'VELTRA IP SA', 'SAO PAULO', amt, 'RAMP' + sha256(me.id + amt).slice(0, 10).toUpperCase())
+    const payload = pixPayload('veltra.ramp@veltra.one', 'VELTRA IP SA', 'SAO PAULO', amt, 'RAMP' + sha256(me.id + amt).slice(0, 10).toUpperCase())
     return (
       <div className="card card-pad text-center">
         <div className="text-sm text-ink-300">{t('ramp.payPix')}</div>
