@@ -4,5 +4,6 @@ import { B } from './dict/b'
 import { C } from './dict/c'
 import { D } from './dict/d'
 import { E } from './dict/e'
+import { F } from './dict/f'
 
-export const DICT: Record<string, string[]> = { ...A, ...B, ...C, ...D, ...E }
+export const DICT: Record<string, string[]> = { ...A, ...B, ...C, ...D, ...E, ...F }

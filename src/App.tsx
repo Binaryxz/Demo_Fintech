@@ -23,6 +23,7 @@ import Settings from './pages/app/Settings'
 import Support from './pages/app/Support'
 import SupportDesk from './pages/admin/SupportDesk'
 import Regulatory from './pages/admin/Regulatory'
+import CardsAdmin from './pages/admin/CardsAdmin'
 import AdminLayout from './pages/admin/AdminLayout'
 import Overview from './pages/admin/Overview'
 import Users from './pages/admin/Users'
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="rules" element={<Rules />} />
           <Route path="pos" element={<PosAdmin />} />
           <Route path="audit" element={<AuditLog />} />
+          <Route path="cards" element={<CardsAdmin />} />
           <Route path="support" element={<SupportDesk />} />
           <Route path="regulatory" element={<Regulatory />} />
         </Route>

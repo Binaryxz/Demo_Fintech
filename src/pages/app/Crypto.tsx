@@ -50,7 +50,7 @@ export default function CryptoPage() {
               <div className="flex items-center gap-3"><AssetIcon a={sel} size={44} /><div><div className="text-sm text-ink-300">{ASSET_META[sel].name}</div><div className="text-3xl font-extrabold tracking-tight">{fmtMoney(convert(1, sel, fiat, r), fiat)}</div></div></div>
               <div className={`chip ${ch >= 0 ? 'bg-mint-500/12 text-mint-400' : 'bg-rose-500/12 text-rose-300'} !text-sm`}>{ch >= 0 ? '+' : ''}{ch.toFixed(2)}% · 24h</div>
             </div>
-            <div className="mt-5"><AreaChart data={r.history[sel].map((v) => v / r.usd[fiat])} h={240} color={ch >= 0 ? '#00e0c6' : '#fb7185'} labels={(v) => fmtMoney(v, fiat)} /></div>
+            <div className="mt-5"><AreaChart data={r.history[sel].map((v) => v / r.usd[fiat])} h={240} color={ch >= 0 ? '#6fbafc' : '#d06978'} labels={(v) => fmtMoney(v, fiat)} /></div>
             <div className="grid grid-cols-3 gap-3 mt-5">
               <div className="rounded-2xl bg-ink-900 p-3"><div className="text-[11px] text-ink-400">{t('cr.holding')}</div><div className="font-bold">{fmtMoney(holding, sel)}</div></div>
               <div className="rounded-2xl bg-ink-900 p-3"><div className="text-[11px] text-ink-400">{t('cr.value')}</div><div className="font-bold">{fmtMoney(convert(holding, sel, fiat, r), fiat)}</div></div>

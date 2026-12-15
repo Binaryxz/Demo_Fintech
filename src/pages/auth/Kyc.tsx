@@ -278,7 +278,7 @@ function LivenessStep({ onDone, back }: { onDone: (l: NonNullable<KycApp['livene
       <div className="relative mx-auto mt-6 w-64 h-80 rounded-[50%] overflow-hidden border-4 border-brand-500/60 bg-ink-900 grid place-items-center">
         <video ref={video} muted playsInline className={`absolute inset-0 w-full h-full object-cover -scale-x-100 ${stream ? '' : 'hidden'}`} />
         {!stream && <ScanFace size={80} className="text-ink-500" />}
-        {phase >= 0 && phase < prompts.length && <div className="absolute left-0 right-0 h-0.5 bg-mint-400 shadow-[0_0_20px_#00e0c6] scan-line" />}
+        {phase >= 0 && phase < prompts.length && <div className="absolute left-0 right-0 h-0.5 bg-mint-400 shadow-[0_0_20px_#6fbafc] scan-line" />}
         {phase === prompts.length && <div className="absolute inset-0 bg-mint-500/20 grid place-items-center"><Check size={60} className="text-mint-400" /></div>}
       </div>
       <div className="text-center mt-4 h-6 font-semibold text-mint-300">{phase >= 0 && phase < prompts.length ? t(prompts[phase]) : ''}</div>

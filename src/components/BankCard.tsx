@@ -1,49 +1,75 @@
 import type { Card } from '../lib/types'
 import { LogoMark } from './ui'
 
-const DESIGNS: Record<Card['design'], string> = {
-  aurora: 'linear-gradient(135deg,#7b61ff 0%,#4c35c9 50%,#00b8a3 120%)',
-  midnight: 'linear-gradient(135deg,#1b1e2e 0%,#0b0c14 60%,#2b2350 120%)',
-  mint: 'linear-gradient(135deg,#00e0c6 0%,#0f766e 70%,#064e3b 120%)',
-  metal: 'linear-gradient(135deg,#d4d4d8 0%,#71717a 45%,#e4e4e7 80%,#52525b 120%)',
-  gold: 'linear-gradient(135deg,#fde68a 0%,#b45309 60%,#fcd34d 120%)',
+// Card skins built on the Veltra palette (305BF3 · 6FBAFC · D06978 · 4E5C75)
+export const CARD_SKINS: Record<Card['design'], { bg: string; label: string; dot: string }> = {
+  aurora: { label: 'Blue', dot: '#305bf3', bg: 'linear-gradient(118deg,#b9dcff 0%,#6fbafc 16%,#4479f6 42%,#305bf3 66%,#2246cf 100%)' },
+  midnight: { label: 'Glass', dot: '#4e5c75', bg: 'linear-gradient(150deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 55%,rgba(255,255,255,.09) 100%)' },
+  mint: { label: 'Rose', dot: '#d06978', bg: 'linear-gradient(140deg,#e7a0aa 0%,#d06978 42%,#b4515f 100%)' },
+  metal: { label: 'Slate', dot: '#9c9c9c', bg: 'linear-gradient(135deg,#9aa6ba 0%,#4e5c75 48%,#2b3240 100%)' },
+  gold: { label: 'Gold', dot: '#d4a24c', bg: 'linear-gradient(135deg,#f3dca4 0%,#c99a45 48%,#8a6224 100%)' },
 }
 
-export function BankCard({ card, reveal, small }: { card: Pick<Card, 'design' | 'brand' | 'pan' | 'exp' | 'cvv' | 'holder' | 'kind' | 'status' | 'form' | 'label'>; reveal?: boolean; small?: boolean }) {
-  const dark = card.design === 'metal' || card.design === 'gold'
+type CardLike = Pick<Card, 'design' | 'brand' | 'pan' | 'exp' | 'cvv' | 'holder' | 'kind' | 'status' | 'form' | 'label'>
+
+const Sheen = () => <div className="pointer-events-none absolute inset-0" style={{ background: 'linear-gradient(112deg,transparent 22%,rgba(255,255,255,.28) 38%,rgba(255,255,255,.06) 50%,transparent 62%)' }} />
+
+function Network({ brand, small, dim }: { brand: Card['brand']; small?: boolean; dim?: boolean }) {
+  if (brand === 'VISA') return <div className={`font-black italic tracking-tight ${small ? 'text-base' : 'text-xl'} ${dim ? 'text-white/70' : 'text-white'}`}>VISA</div>
+  const s = small ? 'size-5' : 'size-7'
+  return <div className="flex"><span className={`${s} rounded-full border-[1.5px] border-white/45`} /><span className={`${s} -ml-2.5 rounded-full border-[1.5px] border-white/45`} /></div>
+}
+
+export function BankCard({ card, reveal, small }: { card: CardLike; reveal?: boolean; small?: boolean }) {
+  const skin = CARD_SKINS[card.design]
+  const glass = card.design === 'midnight'
   const pan = reveal ? card.pan.replace(/(.{4})/g, '$1 ').trim() : `•••• •••• •••• ${card.pan.slice(-4)}`
   return (
-    <div className={`relative overflow-hidden rounded-[22px] aspect-[1.586] ${small ? 'w-full max-w-[260px]' : 'w-full max-w-[380px]'} shadow-[0_30px_60px_-20px_rgba(0,0,0,.8)] select-none`} style={{ background: DESIGNS[card.design] }}>
-      <div className="absolute -right-16 -top-16 size-56 rounded-full bg-white/10 blur-2xl" />
-      <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'repeating-linear-gradient(115deg,#fff 0 1px,transparent 1px 9px)' }} />
-      {card.status === 'frozen' && <div className="absolute inset-0 backdrop-blur-[2px] bg-sky-200/20 z-10 grid place-items-center text-white font-bold tracking-widest text-sm">❄ FROZEN</div>}
-      <div className={`relative h-full flex flex-col justify-between ${small ? 'p-4' : 'p-5'} ${dark ? 'text-ink-900' : 'text-white'}`}>
-        <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2">
-            <LogoMark size={small ? 22 : 28} />
-            <div className={`font-extrabold tracking-tight ${small ? 'text-sm' : 'text-base'}`}>veltra</div>
+    <div className={`relative overflow-hidden rounded-[22px] aspect-[1.586] ${small ? 'w-full max-w-[280px]' : 'w-full max-w-[400px]'} select-none border border-white/10 bg-[#121318]`} style={{ boxShadow: `0 30px 60px -24px rgba(0,0,0,.95), 0 0 50px -22px ${skin.dot}` }}>
+      <div className={`absolute inset-x-0 top-0 h-[74%] overflow-hidden ${glass ? 'backdrop-blur-xl' : ''}`} style={{ background: skin.bg }}>
+        {!glass && <Sheen />}
+        <div className="absolute -right-10 -top-16 size-48 rounded-full bg-white/15 blur-3xl" />
+        <div className={`relative h-full flex flex-col justify-between text-white ${small ? 'p-4' : 'p-5'}`}>
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-2"><LogoMark size={small ? 20 : 26} /><span className={`font-bold tracking-tight ${small ? 'text-sm' : 'text-base'}`}>veltra</span></div>
+            <span className="text-[9px] font-medium uppercase tracking-[0.18em] text-white/80">{card.kind === 'crypto' ? 'Crypto' : 'Debit'} · {card.form}</span>
           </div>
-          <div className="text-right">
-            <div className={`text-[10px] font-bold uppercase tracking-widest ${dark ? 'opacity-70' : 'opacity-80'}`}>{card.kind === 'crypto' ? 'Crypto' : 'Debit'} · {card.form}</div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className={`rounded-md ${small ? 'w-8 h-6' : 'w-10 h-7'}`} style={{ background: 'linear-gradient(135deg,#fde68a,#ca8a04)' }} />
-          <svg width="20" height="20" viewBox="0 0 24 24" className="opacity-80" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8.5 16.5a6 6 0 0 0 0-9M12 19a10 10 0 0 0 0-14M15.5 21.5a13.5 13.5 0 0 0 0-19" /></svg>
-        </div>
-        <div>
-          <div className={`font-mono tracking-[0.12em] ${small ? 'text-sm' : 'text-lg'} font-semibold`}>{pan}</div>
-          <div className="flex items-end justify-between mt-2">
-            <div className="text-[10px] leading-tight">
-              <div className="uppercase opacity-70">{card.holder}</div>
-              <div className="font-mono mt-0.5">{reveal ? `${card.exp}  CVV ${card.cvv}` : `${card.exp}  CVV •••`}</div>
+          <div>
+            <div className={`tracking-[0.14em] ${small ? 'text-[13px]' : 'text-[19px]'} font-medium drop-shadow-sm`}>{pan}</div>
+            <div className={`flex justify-between uppercase tracking-wider text-white/85 ${small ? 'text-[8px] mt-1.5' : 'text-[10px] mt-2'}`}>
+              <span className="truncate pr-2">{card.holder}</span>
+              <span className="font-medium">{reveal ? `${card.exp} · CVV ${card.cvv}` : card.exp}</span>
             </div>
-            {card.brand === 'VISA' ? <div className={`font-black italic ${small ? 'text-lg' : 'text-2xl'} tracking-tight`}>VISA</div> : (
-              <div className="flex"><div className={`${small ? 'size-6' : 'size-8'} rounded-full bg-[#eb001b]`} /><div className={`${small ? 'size-6 -ml-2.5' : 'size-8 -ml-3'} rounded-full bg-[#f79e1b] mix-blend-screen`} /></div>
-            )}
           </div>
         </div>
       </div>
+      <div className={`absolute inset-x-0 bottom-0 h-[26%] flex items-center justify-between ${small ? 'px-4' : 'px-5'}`}>
+        <span className={`text-white/45 ${small ? 'text-[9px]' : 'text-[11px]'}`}>{card.label}</span>
+        <Network brand={card.brand} small={small} dim />
+      </div>
+      {card.status === 'frozen' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#0b0c10]/55 backdrop-blur-[3px] text-white font-bold tracking-[0.3em] text-xs">❄ FROZEN</div>}
+      {card.status === 'cancelled' && <div className="absolute inset-0 z-10 grid place-items-center bg-[#0b0c10]/70 text-white/80 font-bold tracking-[0.3em] text-xs">CANCELLED</div>}
     </div>
+  )
+}
+
+/** Vertical card used in the "My cards" carousel */
+export function MiniCard({ card, balance, active, onClick }: { card: CardLike; balance: string; active?: boolean; onClick?: () => void }) {
+  const skin = CARD_SKINS[card.design]
+  const glass = card.design === 'midnight'
+  return (
+    <button onClick={onClick} className={`relative shrink-0 w-[132px] h-[168px] rounded-[18px] overflow-hidden text-left cursor-pointer transition border ${active ? 'border-white/40 -translate-y-1' : 'border-white/10 opacity-80 hover:opacity-100'} ${glass ? 'backdrop-blur-xl' : ''}`}
+      style={{ background: skin.bg, boxShadow: active ? `0 18px 40px -16px ${skin.dot}` : undefined }}>
+      {!glass && <Sheen />}
+      <div className="relative h-full flex flex-col justify-between p-3 text-white">
+        <div className="flex justify-end"><Network brand={card.brand} small /></div>
+        <div>
+          <div className="text-[9px] text-white/75">Balance</div>
+          <div className="text-sm font-bold leading-tight">{balance}</div>
+          <div className="text-[9px] text-white/75 mt-2 tracking-widest">***** {card.pan.slice(-4)}</div>
+        </div>
+      </div>
+      {card.status === 'frozen' && <div className="absolute inset-0 grid place-items-center bg-[#0b0c10]/50 text-[10px] font-bold tracking-widest">❄</div>}
+    </button>
   )
 }

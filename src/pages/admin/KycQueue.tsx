@@ -60,7 +60,7 @@ function KycDetail({ k, actor }: { k: KycApp; actor: string }) {
         </div>
         <div className="mt-4 grid sm:grid-cols-[120px_1fr] gap-4 items-center">
           <div className="relative size-28 mx-auto">
-            <svg viewBox="0 0 36 36" className="size-28 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#222637" strokeWidth="3" /><circle cx="18" cy="18" r="15.5" fill="none" stroke={k.riskScore >= 80 ? '#fb7185' : k.riskScore >= 55 ? '#fb923c' : k.riskScore >= 25 ? '#fbbf24' : '#00e0c6'} strokeWidth="3" strokeDasharray={`${(k.riskScore / 100) * 97} 97`} strokeLinecap="round" /></svg>
+            <svg viewBox="0 0 36 36" className="size-28 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#262a34" strokeWidth="3" /><circle cx="18" cy="18" r="15.5" fill="none" stroke={k.riskScore >= 80 ? '#d06978' : k.riskScore >= 55 ? '#fb923c' : k.riskScore >= 25 ? '#fbbf24' : '#6fbafc'} strokeWidth="3" strokeDasharray={`${(k.riskScore / 100) * 97} 97`} strokeLinecap="round" /></svg>
             <div className="absolute inset-0 grid place-items-center text-center"><div><div className="text-2xl font-extrabold">{k.riskScore}</div><div className="text-[10px] text-ink-400">RISK</div></div></div>
           </div>
           <div>

@@ -178,7 +178,7 @@ function Tools() {
               <div className={`text-4xl font-extrabold ${risk.score > 60 ? 'text-rose-300' : risk.score > 30 ? 'text-amber-300' : 'text-mint-400'}`}>{risk.score}</div>
               <div className="text-sm">{risk.category}</div>
             </div>
-            <div className="h-2 rounded-full bg-ink-700 mt-3"><div className="h-full rounded-full" style={{ width: `${risk.score}%`, background: risk.score > 60 ? '#fb7185' : risk.score > 30 ? '#fbbf24' : '#00e0c6' }} /></div>
+            <div className="h-2 rounded-full bg-ink-700 mt-3"><div className="h-full rounded-full" style={{ width: `${risk.score}%`, background: risk.score > 60 ? '#d06978' : risk.score > 30 ? '#fbbf24' : '#6fbafc' }} /></div>
             <div className="grid grid-cols-2 gap-2 mt-4 text-xs">{[['Exchange', 100 - risk.score], ['Mixer', risk.score > 90 ? 60 : 0], ['Gambling', risk.score > 60 ? 25 : 2], ['Darknet', risk.score >= 100 ? 30 : 0]].map(([k, v]) => <div key={k as string} className="rounded-xl bg-ink-900 px-3 py-2 flex justify-between"><span>{k}</span><b>{v}%</b></div>)}</div>
           </div>
         )}
@@ -197,7 +197,7 @@ function RiskMap() {
   const byRule = Object.entries(db.alerts.reduce((m, a) => ({ ...m, [a.rule]: (m[a.rule] ?? 0) + 1 }), {} as Record<string, number>)).sort((a, b) => b[1] - a[1])
   return (
     <div className="grid md:grid-cols-3 gap-6">
-      <div className="card card-pad"><div className="font-bold mb-4">{t('adm.custRisk')}</div>{levels.map((l) => { const n = cust.filter((u) => u.riskLevel === l).length; return <div key={l} className="mb-3"><div className="flex justify-between text-xs mb-1"><Status s={l} /><b>{n}</b></div><div className="h-2 rounded-full bg-ink-700"><div className="h-full rounded-full" style={{ width: `${(n / cust.length) * 100}%`, background: { low: '#00e0c6', medium: '#fbbf24', high: '#fb923c', critical: '#fb7185' }[l] }} /></div></div> })}</div>
+      <div className="card card-pad"><div className="font-bold mb-4">{t('adm.custRisk')}</div>{levels.map((l) => { const n = cust.filter((u) => u.riskLevel === l).length; return <div key={l} className="mb-3"><div className="flex justify-between text-xs mb-1"><Status s={l} /><b>{n}</b></div><div className="h-2 rounded-full bg-ink-700"><div className="h-full rounded-full" style={{ width: `${(n / cust.length) * 100}%`, background: { low: '#6fbafc', medium: '#fbbf24', high: '#fb923c', critical: '#d06978' }[l] }} /></div></div> })}</div>
       <div className="card card-pad"><div className="font-bold mb-4">{t('adm.byCountry')}</div>{byCountry.map(([c, n]) => <div key={c} className="flex justify-between text-sm py-1"><span className={db.rules.highRiskCountries.includes(c) ? 'text-rose-300' : ''}>{c}{db.rules.highRiskCountries.includes(c) && ' ⚠'}</span><b>{n}</b></div>)}</div>
       <div className="card card-pad"><div className="font-bold mb-4">{t('adm.alertsByRule')}</div>{byRule.map(([r, n]) => <div key={r} className="flex justify-between text-sm py-1"><span>{RULES[r]?.name ?? r}</span><b>{n}</b></div>)}</div>
     </div>

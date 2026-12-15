@@ -13,7 +13,7 @@ export const ASSET_META: Record<Asset, { name: string; flag?: string; symbol: st
   EUR: { name: 'Euro', flag: '🇪🇺', symbol: '€', decimals: 2, color: '#818cf8' },
   GBP: { name: 'British Pound', flag: '🇬🇧', symbol: '£', decimals: 2, color: '#f472b6' },
   CNY: { name: '人民币 Yuan', flag: '🇨🇳', symbol: '¥', decimals: 2, color: '#ef4444' },
-  JPY: { name: 'Japanese Yen', flag: '🇯🇵', symbol: '¥', decimals: 0, color: '#fb7185' },
+  JPY: { name: 'Japanese Yen', flag: '🇯🇵', symbol: '¥', decimals: 0, color: '#d06978' },
   CHF: { name: 'Swiss Franc', flag: '🇨🇭', symbol: 'CHF ', decimals: 2, color: '#f87171' },
   MXN: { name: 'Peso mexicano', flag: '🇲🇽', symbol: 'MX$', decimals: 2, color: '#34d399' },
   ARS: { name: 'Peso argentino', flag: '🇦🇷', symbol: 'AR$', decimals: 2, color: '#7dd3fc' },
@@ -23,7 +23,7 @@ export const ASSET_META: Record<Asset, { name: string; flag?: string; symbol: st
   SOL: { name: 'Solana', symbol: '◎', decimals: 4, color: '#14f195' },
   USDT: { name: 'Tether USD', symbol: '₮', decimals: 2, color: '#26a17b' },
   USDC: { name: 'USD Coin', symbol: '$', decimals: 2, color: '#2775ca' },
-  DEPIX: { name: 'DePix (BRL stable)', symbol: 'D₱', decimals: 2, color: '#00e0c6' },
+  DEPIX: { name: 'DePix (BRL stable)', symbol: 'D₱', decimals: 2, color: '#6fbafc' },
 }
 
 export const NETWORKS: Record<Crypto, string[]> = {

@@ -75,7 +75,7 @@ export default function Exchange() {
         <div className="xl:col-span-3 space-y-6">
           <div className="card card-pad">
             <div className="flex items-center justify-between mb-4"><div className="font-bold">{from}/{to}</div><div className="text-sm font-semibold">{fmtNum(pairHist[pairHist.length - 1], pairHist[pairHist.length - 1] < 1 ? 6 : 4)}</div></div>
-            <AreaChart data={pairHist} h={220} color="#00e0c6" labels={(v) => fmtNum(v, v < 1 ? 6 : 4)} />
+            <AreaChart data={pairHist} h={220} color="#6fbafc" labels={(v) => fmtNum(v, v < 1 ? 6 : 4)} />
           </div>
           <div className="card card-pad">
             <div className="font-bold mb-2">{t('fx.history')}</div>

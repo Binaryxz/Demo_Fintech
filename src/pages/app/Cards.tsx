@@ -4,7 +4,8 @@ import { Snowflake, Eye, Plus, Trash2, ShoppingBag, Truck, Sun, Globe2, Wifi, Ba
 import { useMe } from './AppLayout'
 import { fmtMoney, useT } from '../../lib/i18n'
 import { PageHeader, Toggle, Modal, Field, toast, useStepUp, Row, Status } from '../../components/ui'
-import { BankCard } from '../../components/BankCard'
+import { BankCard, CARD_SKINS, MiniCard } from '../../components/BankCard'
+import { custBal } from '../../lib/store'
 import { cardPurchase, issueCard, updateCard, MERCHANTS } from '../../lib/engine'
 import { TxList } from '../../components/Tx'
 import type { Card } from '../../lib/types'
@@ -34,7 +35,7 @@ export default function Cards() {
       ) : (
         <div className="grid xl:grid-cols-5 gap-6">
           <div className="xl:col-span-2 space-y-5">
-            <div className="flex gap-2 overflow-x-auto pb-1">{cards.map((c) => <button key={c.id} onClick={() => { setSelId(c.id); setReveal(false) }} className={`shrink-0 chip !py-2 !px-3 cursor-pointer ${c.id === card.id ? 'bg-white text-ink-900' : 'bg-ink-700 text-ink-200'}`}>{c.label} ••{c.pan.slice(-4)}</button>)}</div>
+            <div className="card card-pad"><div className="text-center text-sm font-bold uppercase tracking-[0.18em] mb-4">{t('home.myCards')}</div><div className="flex gap-3 overflow-x-auto pb-2 pt-1">{<button onClick={() => setNewOpen(true)} className="shrink-0 w-12 h-[168px] rounded-[18px] border border-dashed border-white/20 grid place-items-center text-ink-300 hover:text-white cursor-pointer"><Plus size={18} /></button>}{cards.map((c) => <MiniCard key={c.id} card={c} active={c.id === card.id} balance={fmtMoney(custBal(db, me.id, c.fundingAsset), c.fundingAsset, { compact: true })} onClick={() => { setSelId(c.id); setReveal(false) }} />)}</div></div>
             <div className="grid place-items-center"><BankCard card={card} reveal={reveal} /></div>
             <div className="grid grid-cols-4 gap-2">
               <button onClick={() => reveal ? setReveal(false) : step.ask(() => { setReveal(true); setTimeout(() => setReveal(false), 30000) })} className="card p-3 flex flex-col items-center gap-1.5 text-[11px] font-semibold cursor-pointer hover:border-brand-500/40"><Eye size={18} />{reveal ? t('cards.hide') : t('cards.show')}</button>
@@ -116,7 +117,7 @@ function NewCard({ open, onClose, onCreated }: { open: boolean; onClose: () => v
             <Field label={t('cards.network')}><select className="input" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value as any })}><option>VISA</option><option>MASTERCARD</option></select></Field>
             <Field label={t('cards.funding')}><select className="input" value={f.fundingAsset} onChange={(e) => setF({ ...f, fundingAsset: e.target.value as Asset })}>{(f.kind === 'crypto' ? CRYPTOS : FIATS).map((a) => <option key={a}>{a}</option>)}</select></Field>
           </div>
-          <div><div className="label">{t('cards.design')}</div><div className="flex gap-2">{designs.map((d) => <button key={d} onClick={() => setF({ ...f, design: d })} className={`h-9 flex-1 rounded-xl border-2 capitalize text-[10px] font-bold cursor-pointer ${f.design === d ? 'border-white' : 'border-transparent'}`} style={{ background: { aurora: '#6248f0', midnight: '#11131d', mint: '#00b8a3', metal: '#a1a1aa', gold: '#d97706' }[d] }}>{d}</button>)}</div></div>
+          <div><div className="label">{t('cards.design')}</div><div className="flex gap-2">{designs.map((d) => <button key={d} onClick={() => setF({ ...f, design: d })} className={`h-9 flex-1 rounded-xl border-2 capitalize text-[10px] font-bold cursor-pointer ${f.design === d ? 'border-white' : 'border-transparent'}`} style={{ background: CARD_SKINS[d].bg }}>{CARD_SKINS[d].label}</button>)}</div></div>
           <Field label={t('cards.label')}><input className="input" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder={t('cards.labelPh')} /></Field>
           <button onClick={create} className="btn-primary w-full h-12">{t('cards.issue')}</button>
           {me.kycLevel < 2 && <div className="text-xs text-amber-300">{t('err.KYC_LEVEL_2_REQUIRED')}</div>}

@@ -15,8 +15,8 @@ const METHODS: { id: PosCharge['method']; label: string; net?: string; color: st
   { id: 'PIX', label: 'PIX', color: '#32bcad' },
   { id: 'USDT', label: 'USDT', net: 'Tron (TRC-20)', color: '#26a17b' },
   { id: 'USDC', label: 'USDC', net: 'Base', color: '#2775ca' },
-  { id: 'DEPIX', label: 'DePix', net: 'Liquid Network', color: '#00e0c6' },
-  { id: 'CARD', label: 'Crypto Card', color: '#7b61ff' },
+  { id: 'DEPIX', label: 'DePix', net: 'Liquid Network', color: '#6fbafc' },
+  { id: 'CARD', label: 'Crypto Card', color: '#305bf3' },
 ]
 
 export default function Pos() {
@@ -84,7 +84,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
       <div className="xl:col-span-2 flex flex-col items-center">
         <select className="input !w-auto !h-10 mb-4" value={terminal} onChange={(e) => setTerminal(e.target.value)}>{m.terminals.map((x) => <option key={x.id} value={x.id}>{x.serial} · {x.model}</option>)}</select>
         {/* device */}
-        <div className="w-[330px] rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#11131d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
+        <div className="w-[330px] rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#15171d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
           <div className="flex items-center justify-between px-5 pt-2 pb-3 text-[10px] text-ink-300"><span className="flex items-center gap-1"><LogoMark size={14} />Veltra Pay</span><span className="flex items-center gap-1.5"><Wifi size={11} />4G ▮▮▮</span></div>
           <div className="rounded-[28px] bg-ink-950 border border-white/5 h-[400px] p-5 flex flex-col overflow-hidden">
             {screen === 'amount' && (<>

@@ -27,7 +27,7 @@ export default function Security() {
         <div className="xl:col-span-2 space-y-6">
           <div className="card card-pad flex items-center gap-5">
             <div className="relative size-20 shrink-0">
-              <svg viewBox="0 0 36 36" className="size-20 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#222637" strokeWidth="3" /><circle cx="18" cy="18" r="15.5" fill="none" stroke={score >= 4 ? '#00e0c6' : '#fbbf24'} strokeWidth="3" strokeDasharray={`${(score / 5) * 97} 97`} strokeLinecap="round" /></svg>
+              <svg viewBox="0 0 36 36" className="size-20 -rotate-90"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#262a34" strokeWidth="3" /><circle cx="18" cy="18" r="15.5" fill="none" stroke={score >= 4 ? '#6fbafc' : '#fbbf24'} strokeWidth="3" strokeDasharray={`${(score / 5) * 97} 97`} strokeLinecap="round" /></svg>
               <div className="absolute inset-0 grid place-items-center font-extrabold">{score}/5</div>
             </div>
             <div><div className="font-bold text-lg">{t('sec.score')}</div><div className="text-sm text-ink-300">{score >= 4 ? t('sec.scoreGood') : t('sec.scoreImprove')}</div></div>

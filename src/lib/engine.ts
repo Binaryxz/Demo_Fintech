@@ -282,7 +282,7 @@ export function genPan(brand: 'VISA' | 'MASTERCARD') {
   return body + ((10 - (sum % 10)) % 10)
 }
 
-export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card['form']; brand: Card['brand']; design: Card['design']; fundingAsset: Asset; label?: string }) {
+export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card['form']; brand: Card['brand']; design: Card['design']; fundingAsset: Asset; label?: string; limits?: Card['limits']; actor?: string }) {
   return run((d) => {
     const u = mustUser(d, userId)
     if (u.kycLevel < 2) throw new OpError('KYC_LEVEL_2_REQUIRED')
@@ -291,7 +291,7 @@ export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card
       id: uid('card'), userId, kind: opts.kind, form: opts.form, brand: opts.brand, pan: genPan(opts.brand),
       exp: `${String(dt.getMonth() + 1).padStart(2, '0')}/${String((dt.getFullYear() + 4) % 100)}`, cvv: String(Math.floor(100 + Math.random() * 900)),
       holder: u.name.toUpperCase(), status: opts.form === 'physical' ? 'shipping' : 'active', design: opts.design, fundingAsset: opts.fundingAsset,
-      limits: { perTxUSD: 5000, dailyUSD: 10000, atmUSD: 1000 }, controls: { online: true, contactless: true, atm: true, abroad: true, magstripe: false, gambling: false },
+      limits: opts.limits ?? { perTxUSD: 5000, dailyUSD: 10000, atmUSD: 1000 }, controls: { online: true, contactless: true, atm: true, abroad: true, magstripe: false, gambling: false },
       createdAt: now(), spentToday: 0, label: opts.label ?? (opts.kind === 'crypto' ? 'Crypto Card' : 'Debit Card'),
     }
     if (opts.form === 'physical' && d.fees.card.physicalIssueUSD > 0) {
@@ -299,7 +299,7 @@ export function issueCard(userId: string, opts: { kind: Card['kind']; form: Card
       if (custBal(d, u.id, 'BRL') >= fee) postJournal(d, card.id, 'Physical card issuance fee', [line(A.cust(u.id, 'BRL'), 'BRL', fee, 0), line(A.rev('card_issuance'), 'BRL', 0, fee)])
     }
     d.cards.push(card)
-    audit(d, u.email, 'CARD_ISSUED', card.id, `${opts.kind}/${opts.form} ${opts.brand} ••${card.pan.slice(-4)}`)
+    audit(d, opts.actor ?? u.email, 'CARD_ISSUED', card.id, `${u.email} · ${opts.kind}/${opts.form} ${opts.brand} ••${card.pan.slice(-4)}`)
     return card
   })
 }

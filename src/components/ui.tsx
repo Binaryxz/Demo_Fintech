@@ -12,12 +12,15 @@ export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-label="Veltra">
       <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8f7dff" /><stop offset="1" stopColor="#00e0c6" /></linearGradient>
+        <linearGradient id={id + 'g'} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#a6d6fd" /><stop offset=".55" stopColor="#6fbafc" /><stop offset="1" stopColor="#305bf3" /></linearGradient>
+        <linearGradient id={id + 'b'} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#23262f" /><stop offset="1" stopColor="#0b0c10" /></linearGradient>
+        <radialGradient id={id + 'r'} cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#305bf3" stopOpacity=".45" /><stop offset="1" stopColor="#305bf3" stopOpacity="0" /></radialGradient>
       </defs>
-      <rect width="64" height="64" rx="18" fill="#0c0d15" />
-      <rect x="0.5" y="0.5" width="63" height="63" rx="17.5" fill="none" stroke="white" strokeOpacity=".08" />
-      <path d="M15 19 L29.2 47 Q32 52.5 34.8 47 L49 19" fill="none" stroke={`url(#${id})`} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="49" cy="19" r="4.6" fill="#00e0c6" />
+      <rect width="64" height="64" rx="19" fill={`url(#${id}b)`} />
+      <circle cx="32" cy="40" r="26" fill={`url(#${id}r)`} />
+      <rect x="0.5" y="0.5" width="63" height="63" rx="18.5" fill="none" stroke="white" strokeOpacity=".1" />
+      <path d="M16 20 L29.4 46 Q32 51 34.6 46 L48 20" fill="none" stroke={`url(#${id}g)`} strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="48" cy="20" r="4.8" fill="#d06978" />
     </svg>
   )
 }
@@ -26,7 +29,7 @@ export function Logo({ size = 30, sub }: { size?: number; sub?: string }) {
     <div className="flex items-center gap-2.5">
       <LogoMark size={size} />
       <div className="leading-none">
-        <div className="font-extrabold tracking-[-0.03em] text-[19px] text-white">veltra<span className="text-mint-400">.</span></div>
+        <div className="font-bold tracking-[-0.02em] text-[20px] text-white">veltra<span className="text-rose-500">.</span></div>
         {sub && <div className="text-[10px] uppercase tracking-[0.18em] text-ink-400 mt-1 font-semibold">{sub}</div>}
       </div>
     </div>
@@ -36,9 +39,9 @@ export function Logo({ size = 30, sub }: { size?: number; sub?: string }) {
 // ---------------------------------------------------------------- Asset icon
 export function AssetIcon({ a, size = 36 }: { a: Asset; size?: number }) {
   const m = ASSET_META[a]
-  if (!isCrypto(a)) return <div className="grid place-items-center rounded-full bg-ink-700 shrink-0" style={{ width: size, height: size, fontSize: size * 0.55 }}>{m.flag}</div>
+  if (!isCrypto(a)) return <div className="icon-bubble" style={{ width: size, height: size, fontSize: size * 0.5 }}>{m.flag}</div>
   return (
-    <div className="grid place-items-center rounded-full shrink-0 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.4, background: `radial-gradient(circle at 30% 30%, ${m.color}, ${m.color}aa)` }}>
+    <div className="grid place-items-center rounded-full shrink-0 font-bold text-white" style={{ width: size, height: size, fontSize: size * 0.4, background: `radial-gradient(circle at 30% 25%, ${m.color}, ${m.color}99 70%)`, boxShadow: `0 6px 16px -6px ${m.color}aa, inset 0 1px 0 rgba(255,255,255,.3)` }}>
       {a === 'DEPIX' ? 'D' : m.symbol}
     </div>
   )
@@ -55,8 +58,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/70 backdrop-blur-sm p-0 md:p-6" onMouseDown={onClose}>
-      <div onMouseDown={(e) => e.stopPropagation()} className={`fade-up w-full ${wide ? 'md:max-w-3xl' : 'md:max-w-md'} max-h-[92vh] overflow-y-auto rounded-t-3xl md:rounded-3xl bg-ink-850 border border-white/10 shadow-2xl`}>
-        <div className="sticky top-0 z-10 flex items-center justify-between px-6 pt-5 pb-3 bg-ink-850/95 backdrop-blur">
+      <div onMouseDown={(e) => e.stopPropagation()} className={`fade-up w-full ${wide ? 'md:max-w-3xl' : 'md:max-w-md'} max-h-[92vh] overflow-y-auto rounded-t-[28px] md:rounded-[28px] bg-[#13151b]/95 backdrop-blur-2xl border border-white/10 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)]`}>
+        <div className="sticky top-0 z-10 flex items-center justify-between px-6 pt-5 pb-3 bg-[#13151b]/95 backdrop-blur">
           <div className="text-lg font-bold">{title}</div>
           <button onClick={onClose} className="grid place-items-center size-9 rounded-full bg-white/5 hover:bg-white/10 cursor-pointer"><X size={18} /></button>
         </div>
@@ -82,7 +85,7 @@ export function Toaster() {
   return (
     <div className="fixed top-4 right-4 left-4 md:left-auto z-[70] flex flex-col gap-2 md:w-96">
       {list.map((t) => (
-        <div key={t.id} className="fade-up flex gap-3 items-start rounded-2xl border border-white/10 bg-ink-800/95 backdrop-blur p-4 shadow-2xl">
+        <div key={t.id} className="fade-up flex gap-3 items-start rounded-2xl glass bg-[#15171d]/90 p-4">
           <div className={`grid place-items-center size-8 rounded-full shrink-0 ${t.kind === 'ok' ? 'bg-mint-500/15 text-mint-400' : t.kind === 'err' ? 'bg-rose-500/15 text-rose-400' : 'bg-brand-500/15 text-brand-300'}`}>
             {t.kind === 'ok' ? <Check size={16} /> : t.kind === 'err' ? <AlertTriangle size={16} /> : <Info size={16} />}
           </div>
@@ -112,11 +115,11 @@ export function Sparkline({ data, w = 120, h = 36, color }: { data: number[]; w?
     const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - ((v - min) / (max - min || 1)) * (h - 4) - 2])
     return { d: 'M' + pts.map((p) => p.join(',')).join(' L'), up: data[data.length - 1] >= data[0] }
   }, [data, w, h])
-  const c = color ?? (up ? '#2eeacf' : '#fb7185')
+  const c = color ?? (up ? '#6fbafc' : '#d06978')
   return <svg width={w} height={h} className="overflow-visible"><path d={d} fill="none" stroke={c} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" /></svg>
 }
 
-export function AreaChart({ data, h = 200, color = '#7b61ff', labels }: { data: number[]; h?: number; color?: string; labels?: (v: number) => string }) {
+export function AreaChart({ data, h = 200, color = '#305bf3', labels }: { data: number[]; h?: number; color?: string; labels?: (v: number) => string }) {
   const id = useId()
   const [hover, setHover] = useState<number | null>(null)
   const W = 600
@@ -148,13 +151,13 @@ export function Donut({ parts, size = 150 }: { parts: { v: number; c: string }[]
   const r = 52, C = 2 * Math.PI * r
   return (
     <svg width={size} height={size} viewBox="0 0 120 120">
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#181b28" strokeWidth="14" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#1c1f27" strokeWidth="14" />
       {parts.map((p, i) => { const len = (p.v / total) * C; const el = <circle key={i} cx="60" cy="60" r={r} fill="none" stroke={p.c} strokeWidth="14" strokeDasharray={`${Math.max(0, len - 1.5)} ${C}`} strokeDashoffset={-acc} transform="rotate(-90 60 60)" />; acc += len; return el })}
     </svg>
   )
 }
 
-export function Bars({ data, h = 120, color = '#7b61ff' }: { data: { label: string; v: number }[]; h?: number; color?: string }) {
+export function Bars({ data, h = 120, color = '#305bf3' }: { data: { label: string; v: number }[]; h?: number; color?: string }) {
   const max = Math.max(...data.map((d) => d.v), 1)
   return (
     <div className="flex items-end gap-1.5" style={{ height: h }}>
@@ -171,17 +174,17 @@ export function Bars({ data, h = 120, color = '#7b61ff' }: { data: { label: stri
 // ---------------------------------------------------------------- Misc
 export function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={() => onChange(!on)} className={`relative h-6 w-11 rounded-full transition cursor-pointer disabled:opacity-40 ${on ? 'bg-brand-500' : 'bg-ink-600'}`}>
-      <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition ${on ? 'left-[22px]' : 'left-0.5'}`} />
+    <button type="button" disabled={disabled} onClick={() => onChange(!on)} className={`relative h-6 w-11 rounded-full transition cursor-pointer disabled:opacity-40 ${on ? 'bg-brand-500 shadow-[0_0_14px_rgba(48,91,243,.6)]' : 'bg-ink-700 border border-white/10'}`}>
+      <span className={`absolute top-0.5 size-5 rounded-full shadow transition ${on ? 'left-[22px] bg-white' : 'left-0.5 bg-ink-300'}`} />
     </button>
   )
 }
 
 export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { v: T; label: ReactNode }[] }) {
   return (
-    <div className="inline-flex p-1 rounded-full bg-ink-800 border border-white/5 overflow-x-auto max-w-full">
+    <div className="inline-flex p-1 rounded-full glass overflow-x-auto max-w-full">
       {items.map((it) => (
-        <button key={it.v} onClick={() => onChange(it.v)} className={`px-4 h-8 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${value === it.v ? 'bg-white text-ink-900' : 'text-ink-300 hover:text-white'}`}>{it.label}</button>
+        <button key={it.v} onClick={() => onChange(it.v)} className={`px-4 h-8 rounded-full text-xs font-medium whitespace-nowrap transition cursor-pointer ${value === it.v ? 'bg-brand-500 text-white shadow-[0_6px_18px_-6px_rgba(48,91,243,.9)]' : 'text-ink-300 hover:text-white'}`}>{it.label}</button>
       ))}
     </div>
   )
@@ -190,18 +193,18 @@ export function Tabs<T extends string>({ value, onChange, items }: { value: T; o
 export function PageHeader({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-      <div><h1 className="text-2xl md:text-3xl font-extrabold tracking-tight">{title}</h1>{sub && <p className="text-sm text-ink-300 mt-1">{sub}</p>}</div>
+      <div><h1 className="text-2xl md:text-[32px] font-bold tracking-[-0.02em]">{title}</h1>{sub && <p className="text-sm text-ink-300 mt-1">{sub}</p>}</div>
       {right}
     </div>
   )
 }
 
 export function Stat({ label, value, sub, icon, tone = 'brand' }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: 'brand' | 'mint' | 'amber' | 'rose' }) {
-  const tones = { brand: 'bg-brand-500/15 text-brand-300', mint: 'bg-mint-500/15 text-mint-400', amber: 'bg-amber-500/15 text-amber-300', rose: 'bg-rose-500/15 text-rose-300' }
+  const tones = { brand: 'text-brand-300', mint: 'text-mint-400', amber: 'text-amber-300', rose: 'text-rose-400' }
   return (
     <div className="card card-pad">
-      <div className="flex items-center justify-between"><div className="text-xs text-ink-300 font-medium">{label}</div>{icon && <div className={`grid place-items-center size-9 rounded-xl ${tones[tone]}`}>{icon}</div>}</div>
-      <div className="text-2xl font-bold mt-2 tracking-tight">{value}</div>
+      <div className="flex items-center justify-between"><div className="text-xs text-ink-300 font-medium">{label}</div>{icon && <div className={`icon-bubble size-10 ${tones[tone]}`}>{icon}</div>}</div>
+      <div className="text-[26px] font-bold mt-2 tracking-tight">{value}</div>
       {sub && <div className="text-xs text-ink-400 mt-1">{sub}</div>}
     </div>
   )
@@ -262,4 +265,37 @@ export function Row({ k, v, strong }: { k: ReactNode; v: ReactNode; strong?: boo
 export function Copy({ text, children }: { text: string; children?: ReactNode }) {
   const { t } = useT()
   return <button className="text-xs font-semibold text-brand-300 hover:text-brand-50 cursor-pointer" onClick={() => { navigator.clipboard?.writeText(text); toast('ok', t('common.copied')) }}>{children ?? t('common.copy')}</button>
+}
+
+// ---------------------------------------------------------------- Wave chart (smooth multi-series, design-system signature)
+function smooth(pts: [number, number][]) {
+  if (pts.length < 2) return ''
+  let d = `M${pts[0][0]},${pts[0][1]}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6]
+    d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`
+  }
+  return d
+}
+export function WaveChart({ series, h = 160, dots = true, className = '', independent }: { series: { data: number[]; color: string }[]; h?: number; dots?: boolean; className?: string; independent?: boolean }) {
+  const id = useId()
+  const W = 800
+  const all = series.flatMap((s) => s.data)
+  const min = Math.min(...all), max = Math.max(...all)
+  const paths = series.map((s) => {
+    const lo = independent ? Math.min(...s.data) : min, hi = independent ? Math.max(...s.data) : max
+    const pts = s.data.map((v, i) => [(i / Math.max(1, s.data.length - 1)) * W, h - ((v - lo) / (hi - lo || 1)) * (h - 30) - 15] as [number, number])
+    return { d: smooth(pts), last: pts[Math.floor(pts.length * 0.78)], color: s.color }
+  })
+  return (
+    <div className={`relative w-full ${className}`} style={{ height: h }}>
+    <svg viewBox={`0 0 ${W} ${h}`} preserveAspectRatio="none" className="w-full overflow-visible" style={{ height: h }}>
+      <defs><filter id={id} x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="5" /></filter></defs>
+      {paths.map((p, i) => <path key={'g' + i} d={p.d} fill="none" stroke={p.color} strokeWidth="6" opacity=".35" filter={`url(#${id})`} vectorEffect="non-scaling-stroke" />)}
+      {paths.map((p, i) => <path key={i} d={p.d} fill="none" stroke={p.color} strokeWidth="2.2" strokeLinecap="round" className="draw-line" vectorEffect="non-scaling-stroke" />)}
+    </svg>
+      {dots && paths.map((p, i) => p.last && <span key={'d' + i} className="absolute size-3.5 -ml-[7px] -mt-[7px] rounded-full border-2 bg-ink-900" style={{ left: `${(p.last[0] / W) * 100}%`, top: p.last[1], borderColor: p.color, boxShadow: `0 0 12px ${p.color}` }} />)}
+    </div>
+  )
 }
