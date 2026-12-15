@@ -27,6 +27,7 @@ const RAILS: { id: string; ccy: Fiat[]; eta: string; i: React.ReactElement }[] =
   { id: 'FPS', ccy: ['GBP'], eta: 'eta.instant', i: <Zap size={16} /> },
   { id: 'CHAPS', ccy: ['GBP'], eta: 'eta.sameDay', i: <Clock size={16} /> },
   { id: 'SPEI', ccy: ['MXN'], eta: 'eta.instant', i: <Zap size={16} /> },
+  { id: 'PSE', ccy: ['COP'], eta: 'eta.sameDay', i: <Clock size={16} /> },
   { id: 'SWIFT', ccy: FIATS.filter((f) => f !== 'BRL'), eta: 'eta.1to5', i: <Globe2 size={16} /> },
 ]
 

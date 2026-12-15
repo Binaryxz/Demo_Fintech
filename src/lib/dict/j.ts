@@ -39,5 +39,6 @@ export const J: Record<string, [string, string, string, string]> = {
   "rail.FEDWIRE": ["Fedwire", "Fedwire", "Fedwire", "Fedwire"],
   "rail.CHAPS": ["CHAPS", "CHAPS", "CHAPS", "CHAPS"],
   "pay.boleto": ["Boleto barcode / digitable line", "Código de barras / linha digitável", "Boleto 条码 / 数字行", "Código de barras del boleto"],
+  "rail.PSE": ["PSE / ACH Colombia", "PSE / ACH Colômbia", "PSE / ACH 哥伦比亚", "PSE / ACH Colombia"],
   "acc.ccyCount": ["{n} currencies", "{n} moedas", "{n} 种货币", "{n} monedas"],
 }

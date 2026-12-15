@@ -1,4 +1,4 @@
-export const FIATS = ['BRL', 'USD', 'EUR', 'GBP', 'AUD', 'NZD', 'SGD', 'HKD', 'JPY', 'CNY', 'INR', 'THB', 'AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'ILS', 'TRY', 'BMD', 'MXN', 'ZAR', 'KES', 'MAD', 'MUR'] as const
+export const FIATS = ['BRL', 'USD', 'EUR', 'GBP', 'AUD', 'NZD', 'SGD', 'HKD', 'JPY', 'CNY', 'INR', 'THB', 'AED', 'SAR', 'QAR', 'KWD', 'BHD', 'OMR', 'JOD', 'ILS', 'TRY', 'BMD', 'MXN', 'ZAR', 'KES', 'MAD', 'MUR', 'CAD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'KRW', 'PHP', 'MYR', 'IDR', 'COP'] as const
 export const CRYPTOS = ['BTC', 'ETH', 'SOL', 'USDT', 'USDC', 'DEPIX'] as const
 export type Fiat = (typeof FIATS)[number]
 export type Crypto = (typeof CRYPTOS)[number]
@@ -35,6 +35,19 @@ export const ASSET_META: Record<Asset, { name: string; flag?: string; symbol: st
   KES: { name: 'Kenyan Shilling', flag: '🇰🇪', symbol: 'KSh ', decimals: 2, color: '#84cc16' },
   MAD: { name: 'Moroccan Dirham', flag: '🇲🇦', symbol: 'MAD ', decimals: 2, color: '#c084fc' },
   MUR: { name: 'Mauritian Rupee', flag: '🇲🇺', symbol: 'Rs ', decimals: 2, color: '#f9a8d4' },
+  CAD: { name: 'Canadian Dollar', flag: '🇨🇦', symbol: 'C$', decimals: 2, color: '#fca5a5' },
+  CHF: { name: 'Swiss Franc', flag: '🇨🇭', symbol: 'CHF ', decimals: 2, color: '#f87171' },
+  SEK: { name: 'Swedish Krona', flag: '🇸🇪', symbol: 'kr ', decimals: 2, color: '#60a5fa' },
+  NOK: { name: 'Norwegian Krone', flag: '🇳🇴', symbol: 'kr ', decimals: 2, color: '#ef4444' },
+  DKK: { name: 'Danish Krone', flag: '🇩🇰', symbol: 'kr ', decimals: 2, color: '#fb7185' },
+  PLN: { name: 'Polish Złoty', flag: '🇵🇱', symbol: 'zł ', decimals: 2, color: '#f43f5e' },
+  CZK: { name: 'Czech Koruna', flag: '🇨🇿', symbol: 'Kč ', decimals: 2, color: '#38bdf8' },
+  HUF: { name: 'Hungarian Forint', flag: '🇭🇺', symbol: 'Ft ', decimals: 0, color: '#22c55e' },
+  KRW: { name: 'South Korean Won', flag: '🇰🇷', symbol: '₩', decimals: 0, color: '#818cf8' },
+  PHP: { name: 'Philippine Peso', flag: '🇵🇭', symbol: '₱', decimals: 2, color: '#fbbf24' },
+  MYR: { name: 'Malaysian Ringgit', flag: '🇲🇾', symbol: 'RM ', decimals: 2, color: '#facc15' },
+  IDR: { name: 'Indonesian Rupiah', flag: '🇮🇩', symbol: 'Rp ', decimals: 0, color: '#dc2626' },
+  COP: { name: 'Peso colombiano', flag: '🇨🇴', symbol: 'COL$', decimals: 0, color: '#eab308' },
   BTC: { name: 'Bitcoin', symbol: '₿', decimals: 8, color: '#f7931a' },
   ETH: { name: 'Ethereum', symbol: 'Ξ', decimals: 6, color: '#8c8cff' },
   SOL: { name: 'Solana', symbol: '◎', decimals: 4, color: '#14f195' },
@@ -58,6 +71,8 @@ export const COUNTRIES = [
   ['CA', 'Canada'], ['CO', 'Colombia'], ['CL', 'Chile'], ['UY', 'Uruguay'], ['AE', 'UAE'], ['SG', 'Singapore'], ['AU', 'Australia'], ['NZ', 'New Zealand'], ['HK', 'Hong Kong'], ['IN', 'India'],
   ['TH', 'Thailand'], ['SA', 'Saudi Arabia'], ['QA', 'Qatar'], ['KW', 'Kuwait'], ['BH', 'Bahrain'], ['OM', 'Oman'], ['JO', 'Jordan'],
   ['IL', 'Israel'], ['TR', 'Türkiye'], ['BM', 'Bermuda'], ['ZA', 'South Africa'], ['KE', 'Kenya'], ['MA', 'Morocco'], ['MU', 'Mauritius'],
+  ['SE', 'Sverige'], ['NO', 'Norge'], ['DK', 'Danmark'], ['PL', 'Polska'], ['CZ', 'Česko'], ['HU', 'Magyarország'], ['KR', '대한민국'],
+  ['PH', 'Philippines'], ['MY', 'Malaysia'], ['ID', 'Indonesia'],
   ['IR', 'Iran'], ['KP', 'North Korea'], ['RU', 'Russia'], ['SY', 'Syria'], ['VE', 'Venezuela'], ['MM', 'Myanmar'],
 ] as const
 export const countryName = (c: string) => COUNTRIES.find((x) => x[0] === c)?.[1] ?? c

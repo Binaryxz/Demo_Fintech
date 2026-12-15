@@ -114,7 +114,7 @@ export function DepositModal({ open, onClose, initial = 'BRL' }: { open: boolean
   const [amount, setAmount] = useState('500')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const rail = asset === 'BRL' ? 'PIX' : asset === 'EUR' ? 'SEPA' : asset === 'GBP' ? 'FPS' : asset === 'USD' ? 'ACH' : asset === 'MXN' ? 'SPEI' : 'SWIFT'
+  const rail = asset === 'BRL' ? 'PIX' : asset === 'EUR' ? 'SEPA' : asset === 'GBP' ? 'FPS' : asset === 'USD' ? 'ACH' : asset === 'MXN' ? 'SPEI' : asset === 'COP' ? 'PSE' : 'SWIFT'
   const amt = +amount || 0
   const addr = useMemo(() => {
     const h = sha256(me.id + crypto + network)

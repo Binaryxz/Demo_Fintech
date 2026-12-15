@@ -130,13 +130,13 @@ export function seedBase(): DB {
     ],
     fees: {
       fxSpread: { standard: 0.5, plus: 0.3, premium: 0.15, metal: 0 }, fxWeekendMarkup: 0.5,
-      fxCcy: { USD: 0, BRL: 0, EUR: 0.3, GBP: 0.5, AUD: 0.5, NZD: 0.5, SGD: 0.5, HKD: 0.5, JPY: 0.5, CNY: 0.5, INR: 0.5, THB: 0.5, AED: 0.5, SAR: 0.5, QAR: 0.5, KWD: 0.5, BHD: 0.5, OMR: 0.5, JOD: 0.5, ILS: 0.5, TRY: 0.5, BMD: 0.5, MXN: 0.5, ZAR: 0.5, KES: 0.5, MAD: 0.5, MUR: 0.5 },
+      fxCcy: { USD: 0, BRL: 0, EUR: 0.3, GBP: 0.5, AUD: 0.5, NZD: 0.5, SGD: 0.5, HKD: 0.5, JPY: 0.5, CNY: 0.5, INR: 0.5, THB: 0.5, AED: 0.5, SAR: 0.5, QAR: 0.5, KWD: 0.5, BHD: 0.5, OMR: 0.5, JOD: 0.5, ILS: 0.5, TRY: 0.5, BMD: 0.5, MXN: 0.5, ZAR: 0.5, KES: 0.5, MAD: 0.5, MUR: 0.5, CAD: 0.5, CHF: 0.5, SEK: 0.5, NOK: 0.5, DKK: 0.5, PLN: 0.5, CZK: 0.5, HUF: 0.5, KRW: 0.5, PHP: 0.5, MYR: 0.5, IDR: 0.5, COP: 0.5 },
       cryptoSpread: { standard: 1.49, plus: 1.25, premium: 0.99, metal: 0.49 },
       rails: {
         PIX: { fixedUSD: 0, pct: 0 }, PIX_SAFE: { fixedUSD: 0, pct: 0 }, TED: { fixedUSD: 0, pct: 0 }, BOLETO: { fixedUSD: 0.5, pct: 0 }, INTERNAL: { fixedUSD: 0, pct: 0 },
         ACH: { fixedUSD: 1, pct: 0 }, FEDNOW: { fixedUSD: 3, pct: 0 }, RTP: { fixedUSD: 3, pct: 0 }, FEDWIRE: { fixedUSD: 25, pct: 0 },
         SEPA: { fixedUSD: 2, pct: 0 }, SEPA_INSTANT: { fixedUSD: 2, pct: 0 }, FPS: { fixedUSD: 1.5, pct: 0 }, CHAPS: { fixedUSD: 40, pct: 0 },
-        SPEI: { fixedUSD: 0.5, pct: 0 },
+        SPEI: { fixedUSD: 0.5, pct: 0 }, PSE: { fixedUSD: 0.5, pct: 0 },
         SWIFT: { fixedUSD: 70, pct: 0 }, SWIFT_USD: { fixedUSD: 50, pct: 0 }, SWIFT_EUR: { fixedUSD: 50, pct: 0 },
       },
       ramp: { onPct: 0.9, offPct: 0.9, minUSD: 1 },
@@ -149,7 +149,7 @@ export function seedBase(): DB {
     rules,
   }
   // treasury capital
-  const caps: [Asset, number][] = [['BRL', 50_000_000], ['USD', 20_000_000], ['EUR', 10_000_000], ['GBP', 4_000_000], ['CNY', 30_000_000], ['JPY', 500_000_000], ['MXN', 50_000_000], ['AUD', 5_000_000], ['NZD', 2_000_000], ['SGD', 4_000_000], ['HKD', 20_000_000], ['INR', 200_000_000], ['THB', 80_000_000], ['AED', 15_000_000], ['SAR', 15_000_000], ['QAR', 10_000_000], ['KWD', 800_000], ['BHD', 800_000], ['OMR', 800_000], ['JOD', 1_000_000], ['ILS', 8_000_000], ['TRY', 60_000_000], ['BMD', 1_000_000], ['ZAR', 30_000_000], ['KES', 200_000_000], ['MAD', 15_000_000], ['MUR', 50_000_000], ['BTC', 250], ['ETH', 3_000], ['SOL', 40_000], ['USDT', 15_000_000], ['USDC', 10_000_000], ['DEPIX', 20_000_000]]
+  const caps: [Asset, number][] = [['BRL', 50_000_000], ['USD', 20_000_000], ['EUR', 10_000_000], ['GBP', 4_000_000], ['CNY', 30_000_000], ['JPY', 500_000_000], ['MXN', 50_000_000], ['AUD', 5_000_000], ['NZD', 2_000_000], ['SGD', 4_000_000], ['HKD', 20_000_000], ['INR', 200_000_000], ['THB', 80_000_000], ['AED', 15_000_000], ['SAR', 15_000_000], ['QAR', 10_000_000], ['KWD', 800_000], ['BHD', 800_000], ['OMR', 800_000], ['JOD', 1_000_000], ['ILS', 8_000_000], ['TRY', 60_000_000], ['BMD', 1_000_000], ['ZAR', 30_000_000], ['KES', 200_000_000], ['MAD', 15_000_000], ['MUR', 50_000_000], ['CAD', 3_000_000], ['CHF', 2_000_000], ['SEK', 20_000_000], ['NOK', 20_000_000], ['DKK', 15_000_000], ['PLN', 8_000_000], ['CZK', 50_000_000], ['HUF', 800_000_000], ['KRW', 3_000_000_000], ['PHP', 100_000_000], ['MYR', 10_000_000], ['IDR', 30_000_000_000], ['COP', 8_000_000_000], ['BTC', 250], ['ETH', 3_000], ['SOL', 40_000], ['USDT', 15_000_000], ['USDC', 10_000_000], ['DEPIX', 20_000_000]]
   for (const [a, v] of caps) postJournal(db, 'genesis', `Initial capital ${a}`, [{ acct: a.length > 3 || ['BTC', 'ETH', 'SOL'].includes(a) ? A.hot(a) : A.bank(a), asset: a, dr: v, cr: 0 }, { acct: A.capital(a), asset: a, dr: 0, cr: v }], Date.now() - 500 * DAY)
   audit(db, 'system', 'GENESIS', 'ledger', 'Ledger initialised with treasury capital')
   return db
