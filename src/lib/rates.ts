@@ -7,6 +7,8 @@ const BASE: Record<Asset, number> = {
   JPY: 1 / 151.4, CNY: 1 / 7.18, INR: 1 / 84.5, THB: 1 / 34.5, AED: 1 / 3.6725, SAR: 1 / 3.75, QAR: 1 / 3.64,
   KWD: 1 / 0.307, BHD: 1 / 0.376, OMR: 1 / 0.385, JOD: 1 / 0.709, ILS: 1 / 3.65, TRY: 1 / 34.8, BMD: 1,
   MXN: 1 / 17.15, ZAR: 1 / 18.1, KES: 1 / 129, MAD: 1 / 9.95, MUR: 1 / 46,
+  CAD: 1 / 1.37, CHF: 1 / 0.88, SEK: 1 / 10.6, NOK: 1 / 10.9, DKK: 1 / 6.87, PLN: 1 / 3.98, CZK: 1 / 23.1,
+  HUF: 1 / 365, KRW: 1 / 1390, PHP: 1 / 57.5, MYR: 1 / 4.45, IDR: 1 / 15900, COP: 1 / 4150,
   BTC: 98_450, ETH: 3_612, SOL: 212.4, USDT: 1.0002, USDC: 0.9999, DEPIX: 1 / 5.42,
 }
 const VOL: Partial<Record<Asset, number>> = { BTC: 0.0018, ETH: 0.0024, SOL: 0.0035, USDT: 0.00004, USDC: 0.00003 }
