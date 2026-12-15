@@ -2,7 +2,7 @@
 import type { Asset, Crypto, Fiat } from './assets'
 import { isCrypto } from './assets'
 import type { Card, DB, JournalLine, PosCharge, Tx, TxType, User, KycApp } from './types'
-import { A, audit, custBal, findUser, mutate, now, patchUser, postJournal, uid } from './store'
+import { A, audit, custBal, findUser, getDB, mutate, now, patchUser, postJournal, uid } from './store'
 import { convert, ratesStore } from './rates'
 import { raiseAlerts, screenTx, autoReports } from './compliance'
 import { jurisdictionOf } from './jurisdictions'
@@ -511,62 +511,99 @@ export function pixPayload(key: string, name: string, city: string, amount: numb
   return p + '6304' + crc16(p + '6304')
 }
 
-export function createCharge(merchantId: string, terminalId: string, amountBRL: number, method: PosCharge['method'], network?: string) {
+function chargeFees(d: DB, m: { settlementAsset: string }, amountBRL: number, method: PosCharge['method'], installments = 1) {
+  const p = d.fees.pos
+  const mdrPct = method === 'PIX' ? p.mdrPix : method === 'DEBIT' ? p.mdrDebit : method === 'CREDIT' ? p.mdrCredit + Math.max(0, installments - 1) * p.mdrInstallment : p.mdrPix
+  const mdr = r2((amountBRL * mdrPct) / 100, 'BRL')
+  const settleAsset = m.settlementAsset as Asset
+  const settleAmount = r2(convert(amountBRL - mdr, 'BRL', settleAsset) * (1 - p.conversionPct / 100), settleAsset)
+  return { mdr, mdrPct, settleAsset, settleAmount, rate: convert(1, 'BRL', settleAsset) }
+}
+
+/** Shopper pays in BRL (PIX, debit or credit); the merchant is settled in USDT / USDC / DePix. */
+export function createCharge(merchantId: string, terminalId: string, amountBRL: number, method: PosCharge['method'], opts: { installments?: number; description?: string } = {}) {
   return run((d) => {
     const m = d.merchants.find((x) => x.id === merchantId)
     if (!m) throw new OpError('MERCHANT_NOT_FOUND')
-    const payAsset: Asset = method === 'PIX' || method === 'CARD' ? 'BRL' : method
-    const payAmount = payAsset === 'BRL' ? amountBRL : r2(convert(amountBRL, 'BRL', payAsset) * (1 + d.fees.pos.conversionPct / 100), payAsset)
-    const mdrPct = method === 'PIX' ? d.fees.pos.mdrPix : method === 'CARD' ? d.fees.pos.mdrCard : d.fees.pos.mdrCrypto
-    const mdr = r2((amountBRL * mdrPct) / 100, 'BRL')
-    const settleAsset = m.settlementAsset as Asset
-    const conv = settleAsset === 'BRL' ? 0 : d.fees.pos.conversionPct
-    const settleAmount = r2(convert(amountBRL - mdr, 'BRL', settleAsset) * (1 - conv / 100), settleAsset)
+    if (!(amountBRL >= 1)) throw new OpError('AMOUNT_TOO_LOW')
+    const installments = method === 'CREDIT' ? Math.min(12, Math.max(1, opts.installments ?? 1)) : 1
+    const f = chargeFees(d, m, amountBRL, method, installments)
     const id = uid('chg')
-    const address = method !== 'PIX' && method !== 'CARD' ? (method === 'DEPIX' ? 'lq1qq' + randomHex(19) : network?.startsWith('Tron') ? 'T' + randomHex(16).toUpperCase().slice(0, 33) : '0x' + randomHex(20)) : undefined
-    const payload = method === 'PIX' ? pixPayload(m.taxId, m.name, 'SAO PAULO', amountBRL, id.replace('_', '')) : method === 'CARD' ? 'NFC' : `${payAsset.toLowerCase()}:${address}?amount=${payAmount}&network=${encodeURIComponent(network ?? '')}&ref=${id}`
-    const c: PosCharge = { id, merchantId, terminalId, amountBRL, method, network, payAsset, payAmount, settleAsset, settleAmount, mdr, rate: convert(1, 'BRL', settleAsset), status: 'awaiting', payload, address, createdAt: now(), expiresAt: now() + 15 * 60_000 }
+    const payload = method === 'PIX' ? pixPayload(m.taxId, m.name, 'SAO PAULO', amountBRL, id.replace('_', '')) : method === 'LINK' ? `#/pay/${id}` : 'NFC'
+    const c: PosCharge = {
+      id, merchantId, terminalId, amountBRL, method, installments, description: opts.description, network: m.settlementNetwork, payAsset: 'BRL', payAmount: amountBRL,
+      settleAsset: f.settleAsset, settleAmount: f.settleAmount, mdr: f.mdr, rate: f.rate, status: 'awaiting', payload, createdAt: now(), expiresAt: now() + (method === 'LINK' ? 7 * 86400_000 : 15 * 60_000),
+    }
     d.charges.unshift(c)
     audit(d, 'pos:' + terminalId, 'POS_CHARGE_CREATED', id, `${amountBRL} BRL via ${method}`)
     return c
   })
 }
 
+/** Shopper picks how to pay a payment link (or switches method on the terminal). */
+export function chooseChargeMethod(chargeId: string, method: 'PIX' | 'DEBIT' | 'CREDIT', installments = 1) {
+  return run((d) => {
+    const i = d.charges.findIndex((c) => c.id === chargeId)
+    const c = d.charges[i]
+    if (!c || c.status !== 'awaiting') throw new OpError('CHARGE_NOT_PAYABLE')
+    const m = d.merchants.find((x) => x.id === c.merchantId)!
+    const inst = method === 'CREDIT' ? Math.min(12, Math.max(1, installments)) : 1
+    const f = chargeFees(d, m, c.amountBRL, method, inst)
+    const payload = method === 'PIX' ? pixPayload(m.taxId, m.name, 'SAO PAULO', c.amountBRL, c.id.replace('_', '')) : c.payload
+    d.charges[i] = { ...c, method, installments: inst, mdr: f.mdr, settleAsset: f.settleAsset, settleAmount: f.settleAmount, rate: f.rate, payload }
+    return d.charges[i]
+  })
+}
+
+/** Card payment on a charge. If the PAN belongs to a Veltra card, the shopper's card is charged too. */
+export function payChargeWithCard(chargeId: string, card: { pan: string; online: boolean }, ts?: number) {
+  const pan = card.pan.replace(/\D/g, '')
+  const d0 = getDB()
+  const c = d0.charges.find((x) => x.id === chargeId)
+  if (!c || c.status !== 'awaiting') throw new OpError('CHARGE_NOT_PAYABLE')
+  if (pan.length < 13 || !luhnOk(pan)) throw new OpError('CARD_DECLINED', ['Invalid card number'])
+  const m = d0.merchants.find((x) => x.id === c.merchantId)!
+  const own = d0.cards.find((x) => x.pan === pan && x.status !== 'cancelled')
+  if (own) {
+    const tx = cardPurchase(own.id, { name: m.name, ccy: 'BRL', mcc: m.mcc, country: 'BR', online: card.online }, c.amountBRL, ts)
+    if (tx.status !== 'completed') throw new OpError('CARD_DECLINED', [tx.status])
+  }
+  mutate((d) => { const i = d.charges.findIndex((x) => x.id === chargeId); d.charges[i] = { ...d.charges[i], cardLast4: pan.slice(-4) } })
+  return settleCharge(chargeId, ts)
+}
+
+function luhnOk(pan: string) {
+  let sum = 0
+  for (let i = 0; i < pan.length; i++) {
+    let n = +pan[pan.length - 1 - i]
+    if (i % 2) { n *= 2; if (n > 9) n -= 9 }
+    sum += n
+  }
+  return sum % 10 === 0
+}
+
 export function settleCharge(chargeId: string, ts?: number) {
   return run((d) => {
     const i = d.charges.findIndex((c) => c.id === chargeId)
     const c = i >= 0 ? { ...d.charges[i] } : undefined
-    if (!c || c.status !== 'awaiting') throw new OpError('CHARGE_NOT_PAYABLE')
+    if (!c || c.status !== 'awaiting' || c.method === 'LINK') throw new OpError('CHARGE_NOT_PAYABLE')
     const m = d.merchants.find((x) => x.id === c.merchantId)!
     const owner = mustUser(d, m.ownerId)
-    const inAcct = c.payAsset === 'BRL' ? (c.method === 'CARD' ? A.scheme('BRL') : A.bank('BRL')) : A.hot(c.payAsset)
-    // pay-in (customer) → BRL notional → MDR → settlement asset to merchant
-    const lines: JournalLine[] = []
-    if (c.payAsset === 'BRL') {
-      lines.push(line(inAcct, 'BRL', c.amountBRL, 0), line(A.rev('pos_mdr'), 'BRL', 0, c.mdr))
-      if (c.settleAsset === 'BRL') lines.push(line(A.cust(owner.id, 'BRL'), 'BRL', 0, c.amountBRL - c.mdr))
-      else lines.push(line(A.fxpos('BRL'), 'BRL', 0, c.amountBRL - c.mdr), line(A.fxpos(c.settleAsset), c.settleAsset, c.settleAmount, 0), line(A.cust(owner.id, c.settleAsset), c.settleAsset, 0, c.settleAmount))
-    } else {
-      lines.push(line(inAcct, c.payAsset, c.payAmount, 0))
-      if (c.settleAsset === c.payAsset) {
-        const mdrIn = r2(convert(c.mdr, 'BRL', c.payAsset), c.payAsset)
-        const net = c.payAmount - mdrIn
-        lines.push(line(A.rev('pos_mdr'), c.payAsset, 0, mdrIn), line(A.cust(owner.id, c.payAsset), c.payAsset, 0, net))
-        c.settleAmount = r2(net, c.payAsset)
-      } else {
-        lines.push(line(A.fxpos(c.payAsset), c.payAsset, 0, c.payAmount), line(A.fxpos('BRL'), 'BRL', c.amountBRL, 0), line(A.rev('pos_mdr'), 'BRL', 0, c.mdr))
-        if (c.settleAsset === 'BRL') lines.push(line(A.cust(owner.id, 'BRL'), 'BRL', 0, c.amountBRL - c.mdr))
-        else lines.push(line(A.fxpos('BRL'), 'BRL', 0, c.amountBRL - c.mdr), line(A.fxpos(c.settleAsset), c.settleAsset, c.settleAmount, 0), line(A.cust(owner.id, c.settleAsset), c.settleAsset, 0, c.settleAmount))
-      }
-    }
+    // shopper pays BRL (PIX → bank, card → scheme receivable) → MDR → convert → stablecoin to merchant
+    const inAcct = c.method === 'PIX' ? A.bank('BRL') : A.scheme('BRL')
+    const lines: JournalLine[] = [
+      line(inAcct, 'BRL', c.amountBRL, 0), line(A.rev('pos_mdr'), 'BRL', 0, c.mdr),
+      line(A.fxpos('BRL'), 'BRL', 0, c.amountBRL - c.mdr), line(A.fxpos(c.settleAsset), c.settleAsset, c.settleAmount, 0), line(A.cust(owner.id, c.settleAsset), c.settleAsset, 0, c.settleAmount),
+    ]
     const t = ts ?? now()
+    const label = c.method === 'CREDIT' ? `Credit${(c.installments ?? 1) > 1 ? ` ${c.installments}x` : ''}` : c.method === 'DEBIT' ? 'Debit' : 'PIX'
     const tx = execTx(d, {
       user: owner, type: 'pos', amount: c.amountBRL, asset: 'BRL', toAmount: c.settleAmount, toAsset: c.settleAsset, fee: c.mdr, feeAsset: 'BRL', rate: c.rate,
-      rail: c.method, network: c.network, merchant: m.name, counterparty: { name: `POS ${c.terminalId.slice(-4)} · ${c.method}` },
-      description: `POS sale ${c.method} → settled in ${c.settleAsset}`, lines, ts: t, skipScreen: true, txHash: c.address ? fakeTxHash() : undefined,
+      rail: c.method, network: c.network, merchant: m.name, counterparty: { name: `POS ${c.terminalId.slice(-4)} · ${label}${c.cardLast4 ? ' ••' + c.cardLast4 : ''}` },
+      description: `POS sale ${label} → settled in ${c.settleAsset}`, lines, ts: t, skipScreen: true, txHash: fakeTxHash(),
     })
     d.charges[i] = { ...c, status: 'paid', paidAt: t, txHash: tx.txHash }
-    audit(d, 'pos:' + c.terminalId, 'POS_CHARGE_PAID', c.id, `${c.amountBRL} BRL → ${c.settleAmount} ${c.settleAsset}`)
+    audit(d, 'pos:' + c.terminalId, 'POS_CHARGE_PAID', c.id, `${c.amountBRL} BRL (${label}) → ${c.settleAmount} ${c.settleAsset}`)
     return tx
   })
 }

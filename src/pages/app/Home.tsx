@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Plus, Send, ArrowLeftRight, Bitcoin, Repeat, ChevronRight, ChevronLeft, PiggyBank, Coins, CreditCard, MoreHorizontal, TrendingUp, TrendingDown } from 'lucide-react'
 import { useMe } from './AppLayout'
 import { userAssets } from '../../lib/store'
@@ -12,7 +12,6 @@ import { TxList } from '../../components/Tx'
 import { ASSET_META, isCrypto, type Asset, FIATS } from '../../lib/assets'
 import { BankCard, MiniCard } from '../../components/BankCard'
 import { updateCard } from '../../lib/engine'
-import { DepositModal } from './Accounts'
 
 const PALETTE = ['#305bf3', '#6fbafc', '#d06978', '#4e5c75', '#9c9c9c', '#a6d6fd', '#e49aa6']
 
@@ -24,7 +23,7 @@ export default function Home() {
   const bases: Asset[] = me.country === 'BR' ? ['BRL', 'USD', 'EUR'] : ['USD', 'EUR', 'BRL']
   const [bi, setBi] = useState(0)
   const base = bases[bi]
-  const [dep, setDep] = useState(false)
+  const nav = useNavigate()
   const assets = useMemo(() => userAssets(db, me.id).filter((a) => a.amount > 1e-9), [db, me.id])
   const total = assets.reduce((s, a) => s + convert(a.amount, a.asset, base, r), 0)
   const fiatAssets = assets.filter((a) => !isCrypto(a.asset))
@@ -60,7 +59,7 @@ export default function Home() {
   const cryptoCh = cryptoTotal ? (cryptoAssets.reduce((s, a) => s + convert(a.amount, a.asset, base, r) * change24h(a.asset, r), 0) / cryptoTotal) : 0
 
   const actions = [
-    { i: <Plus size={20} />, k: 'act.add', on: () => setDep(true) },
+    { i: <Plus size={20} />, k: 'act.add', on: () => nav('/app/add') },
     { i: <Send size={20} />, k: 'act.send', to: '/app/payments' },
     { i: <ArrowLeftRight size={20} />, k: 'act.exchange', to: '/app/exchange' },
     { i: <Bitcoin size={20} />, k: 'act.crypto', to: '/app/crypto' },
@@ -129,7 +128,7 @@ export default function Home() {
           <div className="absolute inset-0 glow-rose pointer-events-none" />
           <div className="relative">
             <div className="flex items-center justify-between mb-3"><div className="text-lg font-bold">{t('home.myAssets')}</div><Link to="/app/accounts" className="text-xs text-brand-300 flex items-center">{t('common.seeAll')}<ChevronRight size={14} /></Link></div>
-            <AssetRow icon={<PiggyBank size={18} />} title={t('home.fundsBalance')} sub={`${fiatAssets.length} ${t('home.currencies')}`} value={fmtMoney(fiatTotal, base, { hide })} right={<button onClick={() => setDep(true)} className="text-brand-300 cursor-pointer">+{t('home.addFunds')}</button>} />
+            <AssetRow icon={<PiggyBank size={18} />} title={t('home.fundsBalance')} sub={`${fiatAssets.length} ${t('home.currencies')}`} value={fmtMoney(fiatTotal, base, { hide })} right={<button onClick={() => nav('/app/add')} className="text-brand-300 cursor-pointer">+{t('home.addFunds')}</button>} />
             <AssetRow icon={<Coins size={18} />} title={t('home.cryptoV')} sub={`${cryptoAssets.length} ${t('home.currencies')}`} value={fmtMoney(cryptoTotal, base, { hide })} right={<span className={cryptoCh >= 0 ? 'text-up' : 'text-rose-400'}>{cryptoCh >= 0 ? '+' : ''}{cryptoCh.toFixed(2)}%</span>} />
             <AssetRow icon={<CreditCard size={18} />} title={t('home.spent30')} sub={`${cards.length} ${t('nav.cards').toLowerCase()}`} value={fmtMoney(spendTotal, 'USD', { hide })} right={<Link to="/app/cards" className="text-brand-300">{t('common.manage')}</Link>} />
             <div className="grid sm:grid-cols-2 gap-1 mt-3 pt-3 border-t border-white/[0.05]">
@@ -191,7 +190,6 @@ export default function Home() {
           })}
         </div>
       </div>
-      <DepositModal open={dep} onClose={() => setDep(false)} />
     </div>
   )
 }

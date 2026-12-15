@@ -147,7 +147,9 @@ export interface Merchant {
   name: string
   taxId: string
   mcc: string
-  settlementAsset: 'BRL' | 'USDT' | 'USDC' | 'DEPIX'
+  settlementAsset: 'USDT' | 'USDC' | 'DEPIX'
+  /** network the merchant receives stablecoins on */
+  settlementNetwork?: string
   terminals: Terminal[]
   createdAt: number
   status: 'active' | 'suspended'
@@ -157,7 +159,11 @@ export interface PosCharge {
   merchantId: string
   terminalId: string
   amountBRL: number
-  method: 'PIX' | 'USDT' | 'USDC' | 'DEPIX' | 'CARD'
+  /** how the shopper pays; LINK = payment link, shopper picks PIX / debit / credit on the page */
+  method: 'PIX' | 'DEBIT' | 'CREDIT' | 'LINK'
+  installments?: number
+  cardLast4?: string
+  description?: string
   network?: string
   payAsset: Asset
   payAmount: number
@@ -184,7 +190,7 @@ export interface FeeConfig {
   cryptoSpread: Record<Tier, number>
   rails: Record<string, { fixedUSD: number; pct: number }>
   ramp: { onPct: number; offPct: number; minUSD: number }
-  pos: { mdrPix: number; mdrCrypto: number; mdrCard: number; conversionPct: number }
+  pos: { mdrPix: number; mdrDebit: number; mdrCredit: number; mdrInstallment: number; conversionPct: number }
   card: { intlFxPct: number; atmFreeUSD: number; atmPct: number; cryptoCardPct: number; physicalIssueUSD: number; cryptoIssueUSD: number; topUpPct: number; monthlyUSD: number }
   network: Record<string, number>
   plans: Record<Tier, number>

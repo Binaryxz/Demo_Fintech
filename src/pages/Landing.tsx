@@ -217,10 +217,10 @@ function ScreenPos() {
     <div className="px-5 pt-6 text-center">
       <div className="text-[13px] text-white/60">Aurora Café</div>
       <div className="text-[40px] font-bold mt-1">R$ 120,00</div>
-      <div className="flex gap-1.5 justify-center mt-3">{['PIX', 'USDT', 'USDC', 'DePix'].map((x, i) => <span key={x} className={`px-3 py-1 rounded-full text-[11px] ${i === 0 ? 'bg-white text-black' : 'bg-white/10'}`}>{x}</span>)}</div>
+      <div className="flex gap-1.5 justify-center mt-3">{['PIX', 'Debit', 'Credit'].map((x, i) => <span key={x} className={`px-3 py-1 rounded-full text-[11px] ${i === 0 ? 'bg-white text-black' : 'bg-white/10'}`}>{x}</span>)}</div>
       <div className="mt-6 mx-auto w-fit rounded-3xl bg-white p-4"><QRCodeSVG value="00020126580014br.gov.bcb.pix0136veltra-pos-aurora-cafe-120" size={168} /></div>
       <div className="mt-5 flex items-center justify-center gap-2 text-[12px] text-white/60"><span className="size-2 rounded-full bg-[#43d18b]" />Waiting for payment</div>
-      <div className="mt-5 rounded-2xl bg-white/[0.06] px-4 py-3 flex items-center gap-3 text-left"><span className="grid place-items-center size-8 rounded-full bg-[#43d18b]/20 text-[#43d18b]"><Check size={15} /></span><div className="flex-1 text-[12px]">Paid · R$ 48,90 PIX</div><span className="text-[11px] text-white/50">2 min</span></div>
+      <div className="mt-5 rounded-2xl bg-white/[0.06] px-4 py-3 flex items-center gap-3 text-left"><span className="grid place-items-center size-8 rounded-full bg-[#43d18b]/20 text-[#43d18b]"><Check size={15} /></span><div className="flex-1 text-[12px]">Paid · R$ 48,90 PIX → 8.97 USDT</div><span className="text-[11px] text-white/50">2 min</span></div>
     </div>
   )
 }

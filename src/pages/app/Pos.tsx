@@ -1,23 +1,26 @@
 import { useEffect, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { Delete, Zap, Check, X, Plus, Store, Wifi, Printer, RotateCcw, Smartphone, Loader2, Nfc } from 'lucide-react'
+import { Delete, Zap, Check, X, Plus, Store, Wifi, Printer, RotateCcw, Smartphone, Loader2, Nfc, CreditCard, Link as LinkIcon, Copy, ExternalLink } from 'lucide-react'
 import { useMe } from './AppLayout'
 import { fmtMoney, fmtDate, useT } from '../../lib/i18n'
 import { PageHeader, Field, Modal, toast, Status, Stat, Bars, Tabs, LogoMark } from '../../components/ui'
-import { createCharge, settleCharge, refundCharge } from '../../lib/engine'
+import { createCharge, settleCharge, refundCharge, payChargeWithCard } from '../../lib/engine'
+
+/** simulated shopper card tapped on the terminal (external issuer, passes Luhn) */
+const TEST_PAN = '4111111111111111'
 import { audit, mutate, uid } from '../../lib/store'
 import { maskCNPJ, genCNPJ } from '../../lib/validators'
 import { randomHex } from '../../lib/crypto'
 import type { Merchant, PosCharge } from '../../lib/types'
 import { convert } from '../../lib/rates'
+import { NETWORKS } from '../../lib/assets'
 
-const METHODS: { id: PosCharge['method']; label: string; net?: string; color: string }[] = [
-  { id: 'PIX', label: 'PIX', color: '#32bcad' },
-  { id: 'USDT', label: 'USDT', net: 'Tron (TRC-20)', color: '#26a17b' },
-  { id: 'USDC', label: 'USDC', net: 'Base', color: '#2775ca' },
-  { id: 'DEPIX', label: 'DePix', net: 'Liquid Network', color: '#6fbafc' },
-  { id: 'CARD', label: 'Crypto Card', color: '#305bf3' },
+const METHODS: { id: 'PIX' | 'DEBIT' | 'CREDIT'; color: string }[] = [
+  { id: 'PIX', color: '#32bcad' },
+  { id: 'DEBIT', color: '#6fbafc' },
+  { id: 'CREDIT', color: '#305bf3' },
 ]
+export const payLink = (c: PosCharge, merchantName: string) => `${location.origin}${location.pathname}#/pay/${c.id}?a=${c.amountBRL}&m=${encodeURIComponent(merchantName)}${c.description ? `&d=${encodeURIComponent(c.description)}` : ''}`
 
 export default function Pos() {
   const { t } = useT()
@@ -56,35 +59,41 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
   const { db } = useMe()
   const [terminal, setTerminal] = useState(m.terminals.find((x) => x.status === 'online')?.id ?? m.terminals[0]?.id)
   const [digits, setDigits] = useState('')
-  const [screen, setScreen] = useState<'amount' | 'method' | 'qr' | 'processing' | 'ok' | 'fail'>('amount')
+  const [screen, setScreen] = useState<'amount' | 'method' | 'installments' | 'qr' | 'card' | 'processing' | 'ok' | 'fail'>('amount')
   const [charge, setCharge] = useState<PosCharge | null>(null)
   const [left, setLeft] = useState(900)
+  const [err, setErr] = useState('')
   const amount = (+digits || 0) / 100
   const live = charge ? db.charges.find((c) => c.id === charge.id) ?? charge : null
   useEffect(() => { if (screen !== 'qr') return; const i = setInterval(() => setLeft((x) => { if (x <= 1) { setScreen('fail'); return 0 } return x - 1 }), 1000); return () => clearInterval(i) }, [screen])
   const key = (k: string) => { if (screen !== 'amount') return; if (k === 'del') setDigits((d) => d.slice(0, -1)); else if (k === 'C') setDigits(''); else if (digits.length < 9) setDigits((d) => (d + k).replace(/^0+/, '')) }
-  const choose = (method: PosCharge['method']) => {
+  const start = (method: 'PIX' | 'DEBIT' | 'CREDIT', installments = 1) => {
     try {
-      const c = createCharge(m.id, terminal!, amount, method, METHODS.find((x) => x.id === method)?.net)
-      setCharge(c); setLeft(900); setScreen(method === 'CARD' ? 'processing' : 'qr')
-      if (method === 'CARD') setTimeout(() => pay(c.id), 2200)
+      const c = createCharge(m.id, terminal!, amount, method, { installments })
+      setCharge(c); setLeft(900); setErr(''); setScreen(method === 'PIX' ? 'qr' : 'card')
+      if (method !== 'PIX') setTimeout(() => tapCard(c.id), 2400)
     } catch (e: any) { toast('err', t('err.' + e.message)) }
+  }
+  const tapCard = (id: string) => {
+    setScreen('processing')
+    setTimeout(() => {
+      try { payChargeWithCard(id, { pan: TEST_PAN, online: false }); setScreen('ok') } catch (e: any) { setErr(e.reasons?.join(', ') ?? ''); setScreen('fail') }
+    }, 1300)
   }
   const pay = (id = charge!.id) => {
     setScreen('processing')
-    setTimeout(() => {
-      try { settleCharge(id); setScreen('ok') } catch { setScreen('fail') }
-    }, 1500)
+    setTimeout(() => { try { settleCharge(id); setScreen('ok') } catch { setScreen('fail') } }, 1500)
   }
-  const reset = () => { setDigits(''); setCharge(null); setScreen('amount') }
+  const reset = () => { setDigits(''); setCharge(null); setErr(''); setScreen('amount') }
   const today = charges.filter((c) => c.status === 'paid' && c.paidAt! > Date.now() - 86400000)
-  const method = METHODS.find((x) => x.id === live?.method)
+  const fees = db.fees.pos
+  const est = (pct: number) => convert(amount * (1 - pct / 100), 'BRL', m.settlementAsset) * (1 - fees.conversionPct / 100)
+  const label = (x: { method: string; installments?: number }) => x.method === 'CREDIT' ? `${t('pos.m.CREDIT')}${(x.installments ?? 1) > 1 ? ` ${x.installments}x` : ''}` : t('pos.m.' + x.method)
   return (
     <div className="grid xl:grid-cols-5 gap-6">
       <div className="xl:col-span-2 flex flex-col items-center">
         <select className="input !w-auto !h-10 mb-4" value={terminal} onChange={(e) => setTerminal(e.target.value)}>{m.terminals.map((x) => <option key={x.id} value={x.id}>{x.serial} · {x.model}</option>)}</select>
-        {/* device */}
-        <div className="w-[330px] rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#15171d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
+        <div className="w-[330px] max-w-full rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#15171d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
           <div className="flex items-center justify-between px-5 pt-2 pb-3 text-[10px] text-ink-300"><span className="flex items-center gap-1"><LogoMark size={14} />Veltra Pay</span><span className="flex items-center gap-1.5"><Wifi size={11} />4G ▮▮▮</span></div>
           <div className="rounded-[28px] bg-ink-950 border border-white/5 h-[400px] p-5 flex flex-col overflow-hidden">
             {screen === 'amount' && (<>
@@ -95,35 +104,50 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
             </>)}
             {screen === 'method' && (<>
               <div className="text-center"><div className="text-[11px] text-ink-400">{t('pos.howPay')}</div><div className="text-2xl font-extrabold">{fmtMoney(amount, 'BRL')}</div></div>
-              <div className="flex-1 grid grid-cols-2 gap-2 mt-4 content-start">
+              <div className="flex-1 flex flex-col gap-2 mt-4">
                 {METHODS.map((x) => (
-                  <button key={x.id} onClick={() => choose(x.id)} className={`rounded-2xl border border-white/10 p-3 text-left cursor-pointer hover:border-white/30 ${x.id === 'CARD' ? 'col-span-2' : ''}`}>
-                    <div className="size-2 rounded-full mb-2" style={{ background: x.color }} />
-                    <div className="text-sm font-bold">{x.label}</div>
-                    {x.id !== 'PIX' && x.id !== 'CARD' && <div className="text-[10px] text-ink-400">{fmtMoney(convert(amount, 'BRL', x.id as any) * (1 + db.fees.pos.conversionPct / 100), x.id as any)}</div>}
-                    {x.id === 'CARD' && <div className="text-[10px] text-ink-400 flex items-center gap-1"><Nfc size={11} />{t('pos.tap')}</div>}
+                  <button key={x.id} onClick={() => (x.id === 'CREDIT' ? setScreen('installments') : start(x.id))} className="rounded-2xl border border-white/10 px-4 py-3 text-left cursor-pointer hover:border-white/30 flex items-center gap-3">
+                    <span className="grid place-items-center size-9 rounded-xl" style={{ background: x.color + '33', color: x.color }}>{x.id === 'PIX' ? <Zap size={16} /> : <CreditCard size={16} />}</span>
+                    <span className="flex-1"><span className="block text-sm font-bold">{t('pos.m.' + x.id)}</span><span className="block text-[10px] text-ink-400">{x.id === 'PIX' ? t('pos.m.PIX.d') : <span className="flex items-center gap-1"><Nfc size={11} />{t('pos.tap')}</span>}</span></span>
                   </button>
                 ))}
               </div>
+              <div className="text-[10px] text-ink-400 text-center mb-2">{t('pos.youReceive', { a: m.settlementAsset === 'DEPIX' ? 'DePix' : m.settlementAsset })}</div>
               <button onClick={() => setScreen('amount')} className="btn-ghost w-full btn-sm">{t('common.back')}</button>
             </>)}
+            {screen === 'installments' && (<>
+              <div className="text-center"><div className="text-[11px] text-ink-400">{t('pos.m.CREDIT')}</div><div className="text-xl font-extrabold">{fmtMoney(amount, 'BRL')}</div></div>
+              <div className="flex-1 grid grid-cols-3 gap-2 mt-3 content-start overflow-y-auto">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => (
+                  <button key={n} onClick={() => start('CREDIT', n)} className="rounded-xl border border-white/10 py-2 cursor-pointer hover:border-white/30"><div className="text-sm font-bold">{n}x</div><div className="text-[9px] text-ink-400">{fmtMoney(amount / n, 'BRL')}</div></button>
+                ))}
+              </div>
+              <button onClick={() => setScreen('method')} className="btn-ghost w-full btn-sm mt-2">{t('common.back')}</button>
+            </>)}
             {screen === 'qr' && live && (<>
-              <div className="text-center"><div className="text-[11px] text-ink-400">{method?.label} {live.network && `· ${live.network}`}</div><div className="text-xl font-extrabold">{fmtMoney(live.payAmount, live.payAsset)}</div></div>
+              <div className="text-center"><div className="text-[11px] text-ink-400">PIX</div><div className="text-xl font-extrabold">{fmtMoney(live.amountBRL, 'BRL')}</div></div>
               <div className="flex-1 grid place-items-center"><div className="bg-white p-3 rounded-2xl"><QRCodeSVG value={live.payload} size={170} /></div></div>
               <div className="text-center text-[10px] text-ink-400 mb-2">{t('pos.waiting')} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</div>
               <button onClick={reset} className="btn-ghost w-full btn-sm">{t('common.cancel')}</button>
             </>)}
-            {screen === 'processing' && <div className="flex-1 grid place-items-center text-center"><div>{live?.method === 'CARD' ? <Nfc size={56} className="mx-auto text-brand-300 animate-pulse" /> : <Loader2 size={48} className="mx-auto text-brand-300 animate-spin" />}<div className="mt-4 font-semibold text-sm">{live?.method === 'CARD' ? t('pos.approachCard') : t('pos.confirming')}</div></div></div>}
+            {(screen === 'card' || screen === 'processing') && (
+              <div className="flex-1 grid place-items-center text-center"><div>
+                {screen === 'card' ? <Nfc size={56} className="mx-auto text-brand-300 animate-pulse" /> : <Loader2 size={48} className="mx-auto text-brand-300 animate-spin" />}
+                <div className="mt-4 font-semibold text-sm">{screen === 'card' ? t('pos.approachCard') : t('pos.confirming')}</div>
+                {live && <div className="text-[11px] text-ink-400 mt-1">{label(live)} · {fmtMoney(live.amountBRL, 'BRL')}</div>}
+              </div></div>
+            )}
             {screen === 'ok' && live && (
               <div className="flex-1 flex flex-col items-center justify-center text-center">
                 <div className="grid place-items-center size-16 rounded-full bg-mint-500 text-ink-950 pulse-ring"><Check size={32} /></div>
                 <div className="text-lg font-extrabold mt-4">{t('pos.approved')}</div>
                 <div className="text-2xl font-extrabold">{fmtMoney(live.amountBRL, 'BRL')}</div>
+                <div className="text-[11px] text-ink-400 mt-1">{label(live)}{live.cardLast4 ? ` ••${live.cardLast4}` : ''}</div>
                 <div className="text-[11px] text-ink-400 mt-2">{t('pos.settled')}: <b className="text-mint-400">{fmtMoney(live.settleAmount, live.settleAsset)}</b></div>
                 <div className="flex gap-2 mt-6 w-full"><button onClick={() => toast('info', t('pos.printed'))} className="btn-ghost btn-sm flex-1"><Printer size={14} /></button><button onClick={reset} className="btn-mint btn-sm flex-[3]">{t('pos.newSale')}</button></div>
               </div>
             )}
-            {screen === 'fail' && <div className="flex-1 flex flex-col items-center justify-center text-center"><div className="grid place-items-center size-16 rounded-full bg-rose-500 text-white"><X size={32} /></div><div className="font-bold mt-4">{t('pos.failed')}</div><button onClick={reset} className="btn-ghost btn-sm mt-6">{t('pos.newSale')}</button></div>}
+            {screen === 'fail' && <div className="flex-1 flex flex-col items-center justify-center text-center"><div className="grid place-items-center size-16 rounded-full bg-rose-500 text-white"><X size={32} /></div><div className="font-bold mt-4">{t('pos.failed')}</div>{err && <div className="text-[11px] text-ink-400 mt-1">{err}</div>}<button onClick={reset} className="btn-ghost btn-sm mt-6">{t('pos.newSale')}</button></div>}
           </div>
           <div className="grid grid-cols-3 gap-2 p-3 pt-4">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'del'].map((k) => (
@@ -137,13 +161,53 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
         <div className="grid sm:grid-cols-3 gap-4">
           <Stat label={t('pos.todaySales')} value={fmtMoney(today.reduce((s, c) => s + c.amountBRL, 0), 'BRL')} sub={`${today.length} ${t('pos.txs')}`} />
           <Stat label={t('pos.settledIn', { a: m.settlementAsset })} value={fmtMoney(today.reduce((s, c) => s + c.settleAmount, 0), m.settlementAsset)} tone="mint" />
-          <Stat label="MDR" value={fmtMoney(today.reduce((s, c) => s + c.mdr, 0), 'BRL')} sub={`PIX ${db.fees.pos.mdrPix}% · Crypto ${db.fees.pos.mdrCrypto}%`} tone="amber" />
+          <Stat label="MDR" value={fmtMoney(today.reduce((s, c) => s + c.mdr, 0), 'BRL')} sub={`PIX ${fees.mdrPix}% · ${t('pos.m.DEBIT')} ${fees.mdrDebit}% · ${t('pos.m.CREDIT')} ${fees.mdrCredit}%`} tone="amber" />
         </div>
+        <PayLinkCard m={m} terminal={terminal!} />
+        {amount >= 1 && screen === 'method' && <div className="card card-pad text-sm"><div className="font-bold mb-2">{t('pos.estimate')}</div>{METHODS.map((x) => <div key={x.id} className="flex justify-between py-1"><span className="text-ink-300">{t('pos.m.' + x.id)}</span><b className="text-mint-400">≈ {fmtMoney(est(x.id === 'PIX' ? fees.mdrPix : x.id === 'DEBIT' ? fees.mdrDebit : fees.mdrCredit), m.settlementAsset)}</b></div>)}</div>}
         <div className="card card-pad">
           <div className="font-bold mb-2">{t('pos.lastCharges')}</div>
           <ChargeTable charges={charges.slice(0, 10)} />
         </div>
       </div>
+    </div>
+  )
+}
+
+function PayLinkCard({ m, terminal }: { m: Merchant; terminal: string }) {
+  const { t } = useT()
+  const { db } = useMe()
+  const [amount, setAmount] = useState('120.00')
+  const [desc, setDesc] = useState('')
+  const [cid, setCid] = useState<string | null>(null)
+  const c = cid ? db.charges.find((x) => x.id === cid) : undefined
+  const url = c ? payLink(c, m.name) : ''
+  const gen = () => {
+    try { const ch = createCharge(m.id, terminal, +amount || 0, 'LINK', { description: desc || undefined }); setCid(ch.id); toast('ok', t('pos.linkCreated')) } catch (e: any) { toast('err', t('err.' + e.message)) }
+  }
+  return (
+    <div className="card card-pad">
+      <div className="flex items-center gap-2 font-bold"><LinkIcon size={18} className="text-brand-300" />{t('pos.link')}</div>
+      <p className="text-xs text-ink-400 mt-1 mb-4">{t('pos.linkSub', { a: m.settlementAsset === 'DEPIX' ? 'DePix' : m.settlementAsset })}</p>
+      <div className="grid sm:grid-cols-[1fr_1.4fr_auto] gap-3 items-end">
+        <Field label={t('common.amount') + ' (BRL)'}><input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
+        <Field label={t('pos.linkDesc')}><input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('pos.linkDescPh')} /></Field>
+        <button disabled={!(+amount >= 1)} onClick={gen} className="btn-primary h-12">{t('pos.linkGen')}</button>
+      </div>
+      {c && (
+        <div className="mt-5 grid sm:grid-cols-[auto_1fr] gap-5 items-center rounded-2xl bg-ink-900 p-4">
+          <div className="bg-white p-2 rounded-xl justify-self-center"><QRCodeSVG value={url} size={120} /></div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2"><b>{fmtMoney(c.amountBRL, 'BRL')}</b><Status s={c.status} /></div>
+            <div className="font-mono text-[11px] text-ink-300 break-all mt-2">{url}</div>
+            <div className="flex gap-2 mt-3 flex-wrap">
+              <button onClick={() => { navigator.clipboard?.writeText(url); toast('ok', t('common.copied')) }} className="btn-ghost btn-sm"><Copy size={14} />{t('common.copy')}</button>
+              <a href={url} target="_blank" rel="noreferrer" className="btn-mint btn-sm"><ExternalLink size={14} />{t('pos.linkOpen')}</a>
+            </div>
+            {c.status === 'paid' && <div className="text-xs text-mint-400 mt-3">{t('pos.settled')}: {fmtMoney(c.settleAmount, c.settleAsset)} · {c.method}</div>}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -157,9 +221,9 @@ function ChargeTable({ charges }: { charges: PosCharge[] }) {
         <tbody>{charges.map((c) => (
           <tr key={c.id}>
             <td className="text-xs text-ink-300">{fmtDate(c.createdAt)}</td>
-            <td><span className="chip bg-ink-700 text-ink-100">{c.method}</span></td>
+            <td><span className="chip bg-ink-700 text-ink-100">{t('pos.m.' + c.method)}{c.method === 'CREDIT' && (c.installments ?? 1) > 1 ? ` ${c.installments}x` : ''}</span></td>
             <td className="font-semibold">{fmtMoney(c.amountBRL, 'BRL')}</td>
-            <td className="text-xs">{fmtMoney(c.payAmount, c.payAsset)}</td>
+            <td className="text-xs">{c.status === 'paid' || c.status === 'refunded' ? fmtMoney(c.payAmount, c.payAsset) : '—'}</td>
             <td className="text-xs text-mint-400">{c.status === 'paid' || c.status === 'refunded' ? fmtMoney(c.settleAmount, c.settleAsset) : '—'}</td>
             <td><Status s={c.status} /></td>
             <td>{c.status === 'paid' && <button onClick={() => { refundCharge(c.id, me.email); toast('ok', t('pos.refunded')) }} className="text-xs text-ink-300 hover:text-white flex items-center gap-1 cursor-pointer"><RotateCcw size={12} />{t('pos.refund')}</button>}</td>
@@ -173,7 +237,7 @@ function Sales({ charges, m }: { charges: PosCharge[]; m: Merchant }) {
   const { t } = useT()
   const paid = charges.filter((c) => c.status === 'paid')
   const days = Array.from({ length: 14 }, (_, i) => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = d0.getTime() - (13 - i) * 86400000; return { label: new Date(s).getDate().toString(), v: paid.filter((c) => c.paidAt! >= s && c.paidAt! < s + 86400000).reduce((a, c) => a + c.amountBRL, 0) } })
-  const byMethod = METHODS.map((x) => ({ ...x, v: paid.filter((c) => c.method === x.id).reduce((a, c) => a + c.amountBRL, 0) }))
+  const byMethod = METHODS.map((x) => ({ ...x, label: t('pos.m.' + x.id), v: paid.filter((c) => c.method === x.id).reduce((a, c) => a + c.amountBRL, 0) }))
   const total = paid.reduce((a, c) => a + c.amountBRL, 0)
   const exportCsv = () => {
     const rows = [['id', 'created', 'method', 'network', 'amount_brl', 'pay_amount', 'pay_asset', 'mdr', 'settle_amount', 'settle_asset', 'status', 'tx_hash'], ...charges.map((c) => [c.id, new Date(c.createdAt).toISOString(), c.method, c.network ?? '', c.amountBRL, c.payAmount, c.payAsset, c.mdr, c.settleAmount, c.settleAsset, c.status, c.txHash ?? ''])]
@@ -231,11 +295,12 @@ function MerchantSettings({ m }: { m: Merchant }) {
       <div className="card card-pad">
         <div className="font-bold mb-1">{t('pos.settlement')}</div>
         <p className="text-xs text-ink-400 mb-4">{t('pos.settlementSub')}</p>
-        <div className="grid grid-cols-2 gap-2">{(['BRL', 'USDT', 'USDC', 'DEPIX'] as const).map((a) => <button key={a} onClick={() => set({ settlementAsset: a })} className={`rounded-2xl border p-4 text-left cursor-pointer ${m.settlementAsset === a ? 'border-brand-500 bg-brand-500/10' : 'border-white/10'}`}><div className="font-bold">{a === 'DEPIX' ? 'DePix' : a}</div><div className="text-[11px] text-ink-400">{a === 'BRL' ? t('pos.settleBrl') : t('pos.settleCrypto')}</div></button>)}</div>
+        <div className="grid grid-cols-2 gap-2">{(['USDT', 'USDC', 'DEPIX'] as const).map((a) => <button key={a} onClick={() => set({ settlementAsset: a, settlementNetwork: NETWORKS[a][0] })} className={`rounded-2xl border p-4 text-left cursor-pointer ${m.settlementAsset === a ? 'border-brand-500 bg-brand-500/10' : 'border-white/10'}`}><div className="font-bold">{a === 'DEPIX' ? 'DePix' : a}</div><div className="text-[11px] text-ink-400">{t('pos.settleCrypto')}</div></button>)}</div>
+        <Field label={t('tx.network')}><select className="input mt-4" value={m.settlementNetwork ?? NETWORKS[m.settlementAsset][0]} onChange={(e) => set({ settlementNetwork: e.target.value })}>{NETWORKS[m.settlementAsset].map((n) => <option key={n}>{n}</option>)}</select></Field>
       </div>
       <div className="card card-pad">
         <div className="font-bold mb-4">{t('pos.pricing')}</div>
-        {[['PIX', db.fees.pos.mdrPix], ['USDT / USDC / DePix', db.fees.pos.mdrCrypto], ['Crypto Card (NFC)', db.fees.pos.mdrCard], [t('pos.conversion'), db.fees.pos.conversionPct]].map(([k, v]) => <div key={k as string} className="flex justify-between py-2 text-sm border-b border-white/5"><span className="text-ink-300">{k}</span><b>{v}%</b></div>)}
+        {[['PIX', db.fees.pos.mdrPix], [t('pos.m.DEBIT'), db.fees.pos.mdrDebit], [t('pos.m.CREDIT') + ' 1x', db.fees.pos.mdrCredit], [t('pos.installmentFee'), db.fees.pos.mdrInstallment], [t('pos.conversion'), db.fees.pos.conversionPct]].map(([k, v]) => <div key={k as string} className="flex justify-between py-2 text-sm border-b border-white/5"><span className="text-ink-300">{k}</span><b>{v}%</b></div>)}
         <div className="text-xs text-ink-400 mt-4">CNPJ {maskCNPJ(m.taxId)} · MCC {m.mcc}</div>
       </div>
     </div>
@@ -249,7 +314,7 @@ function MerchantOnboarding({ open, onClose, onDone }: { open: boolean; onClose:
   const create = () => {
     if (me.kycLevel < 2) { toast('err', t('err.KYC_LEVEL_2_REQUIRED')); return }
     const id = uid('mch')
-    mutate((d) => { d.merchants.push({ id, ownerId: me.id, name: f.name, taxId: f.taxId.replace(/\D/g, ''), mcc: f.mcc, settlementAsset: f.settlementAsset, createdAt: Date.now(), status: 'active', terminals: [{ id: uid('trm'), serial: 'VLT-SOFT-' + randomHex(3).toUpperCase(), model: 'Tap-to-Pay (SoftPOS)', status: 'online', location: '—', lastSeen: Date.now() }] }); audit(d, me.email, 'MERCHANT_CREATED', id, f.name) })
+    mutate((d) => { d.merchants.push({ id, ownerId: me.id, name: f.name, taxId: f.taxId.replace(/\D/g, ''), mcc: f.mcc, settlementAsset: f.settlementAsset, settlementNetwork: NETWORKS[f.settlementAsset][0], createdAt: Date.now(), status: 'active', terminals: [{ id: uid('trm'), serial: 'VLT-SOFT-' + randomHex(3).toUpperCase(), model: 'Tap-to-Pay (SoftPOS)', status: 'online', location: '—', lastSeen: Date.now() }] }); audit(d, me.email, 'MERCHANT_CREATED', id, f.name) })
     onDone(id); onClose(); toast('ok', t('pos.merchantCreated'))
   }
   return (
@@ -258,7 +323,7 @@ function MerchantOnboarding({ open, onClose, onDone }: { open: boolean; onClose:
         <Field label={t('kyb.tradeName')}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="CNPJ"><input className="input" value={f.taxId} onChange={(e) => setF({ ...f, taxId: maskCNPJ(e.target.value) })} /></Field>
         <Field label="MCC"><select className="input" value={f.mcc} onChange={(e) => setF({ ...f, mcc: e.target.value })}>{[['5812', 'Restaurants'], ['5814', 'Fast food / Café'], ['5411', 'Grocery'], ['5651', 'Clothing'], ['5732', 'Electronics'], ['7230', 'Beauty']].map(([k, n]) => <option key={k} value={k}>{k} · {n}</option>)}</select></Field>
-        <Field label={t('pos.settlement')}><select className="input" value={f.settlementAsset} onChange={(e) => setF({ ...f, settlementAsset: e.target.value as any })}>{['BRL', 'USDT', 'USDC', 'DEPIX'].map((a) => <option key={a}>{a}</option>)}</select></Field>
+        <Field label={t('pos.settlement')}><select className="input" value={f.settlementAsset} onChange={(e) => setF({ ...f, settlementAsset: e.target.value as any })}>{['USDT', 'USDC', 'DEPIX'].map((a) => <option key={a}>{a}</option>)}</select></Field>
         <button disabled={f.name.length < 2} onClick={create} className="btn-primary w-full">{t('pos.createMerchant')}</button>
       </div>
     </Modal>

@@ -1,13 +1,13 @@
 import type React from 'react'
 import { useMemo, useState } from 'react'
-import { Snowflake, Eye, Plus, Trash2, ShoppingBag, Truck, Sun, Globe2, Wifi, Banknote, Dice5, CreditCard, ArrowDownToLine, ShieldCheck, Smartphone } from 'lucide-react'
+import { Snowflake, Eye, Plus, Trash2, ShoppingBag, Truck, Sun, Globe2, Wifi, Banknote, Dice5, CreditCard, ArrowDownToLine, ShieldCheck, Smartphone, Store, ExternalLink } from 'lucide-react'
 import { useMe } from './AppLayout'
 import { fmtMoney, useT } from '../../lib/i18n'
 import { PageHeader, Toggle, Modal, Field, toast, useStepUp, Row, Status } from '../../components/ui'
 import { BankCard, CARD_SKINS, MiniCard } from '../../components/BankCard'
 import { custBal } from '../../lib/store'
 import { convert } from '../../lib/rates'
-import { cardBalance, cardPurchase, issueCard, topUpCard, updateCard, MERCHANTS } from '../../lib/engine'
+import { cardBalance, cardPurchase, createCharge, issueCard, topUpCard, updateCard, MERCHANTS } from '../../lib/engine'
 import { TxList } from '../../components/Tx'
 import type { Card } from '../../lib/types'
 import { FIATS, type Asset } from '../../lib/assets'
@@ -47,6 +47,7 @@ export default function Cards() {
               <button onClick={() => setBuyOpen(true)} className="card p-3 flex flex-col items-center gap-1.5 text-[11px] font-semibold cursor-pointer hover:border-brand-500/40"><ShoppingBag size={18} />{t('cards.simulate')}</button>
               <button onClick={() => step.ask(() => { set({ status: 'cancelled' }); setSelId(undefined); toast('ok', t('cards.cancelled')) })} className="card p-3 flex flex-col items-center gap-1.5 text-[11px] font-semibold text-rose-300 cursor-pointer hover:border-rose-500/40"><Trash2 size={18} />{t('cards.cancel')}</button>
             </div>
+            <PosTestLink cardId={card.id} />
             {card.status === 'shipping' && (
               <div className="card card-pad">
                 <div className="flex items-center gap-2 font-semibold"><Truck size={18} className="text-brand-300" />{t('cards.shipping')}</div>
@@ -219,5 +220,26 @@ function TopUp({ open, onClose, card }: { open: boolean; onClose: () => void; ca
       </div>
       {step.el}
     </Modal>
+  )
+}
+
+/** Opens a hosted payment page (simulated store POS) to pay with this card on debit or credit. */
+function PosTestLink({ cardId }: { cardId: string }) {
+  const { t } = useT()
+  const { db } = useMe()
+  const m = db.merchants.find((x) => x.status === 'active')
+  if (!m) return null
+  const open = () => {
+    try {
+      const c = createCharge(m.id, m.terminals[0]?.id ?? 'web', 49.9, 'LINK', { description: t('cards.testPosDesc') })
+      window.open(`${location.origin}${location.pathname}#/pay/${c.id}?c=${cardId}`, '_blank')
+    } catch (e: any) { toast('err', t('err.' + e.message)) }
+  }
+  return (
+    <button onClick={open} className="card p-4 w-full flex items-center gap-3 text-left cursor-pointer hover:border-brand-500/40">
+      <span className="grid place-items-center size-10 rounded-xl bg-brand-500/15 text-brand-300"><Store size={18} /></span>
+      <span className="flex-1 min-w-0"><span className="block text-sm font-semibold">{t('cards.testPos')}</span><span className="block text-[11px] text-ink-400">{t('cards.testPosD', { m: m.name })}</span></span>
+      <ExternalLink size={16} className="text-ink-400" />
+    </button>
   )
 }

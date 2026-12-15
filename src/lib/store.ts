@@ -3,8 +3,8 @@ import type { Asset } from './assets'
 import type { DB, JournalLine, JournalEntry, Audit, User } from './types'
 import { randomHex, sha256 } from './crypto'
 
-const KEY = 'veltra.db.v8'
-const SIG_KEY = 'veltra.db.v8.sig'
+const KEY = 'veltra.db.v9'
+const SIG_KEY = 'veltra.db.v9.sig'
 const PEPPER = 'veltra-demo-integrity-pepper'
 
 export const uid = (p: string) => `${p}_${randomHex(5)}`

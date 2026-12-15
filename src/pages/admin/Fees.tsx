@@ -39,7 +39,7 @@ export default function Fees() {
         </div>
         <div className="card card-pad">
           <div className="font-bold mb-4">{t('adm.rampPos')}</div>
-          {([['ramp', 'onPct', 'On-ramp %'], ['ramp', 'offPct', 'Off-ramp %'], ['ramp', 'minUSD', 'Ramp min (USD)'], ['pos', 'mdrPix', 'POS MDR PIX %'], ['pos', 'mdrCrypto', 'POS MDR Crypto %'], ['pos', 'mdrCard', 'POS MDR Card %'], ['pos', 'conversionPct', 'POS conversion %']] as const).map(([g, k, label]) => (
+          {([['ramp', 'onPct', 'On-ramp %'], ['ramp', 'offPct', 'Off-ramp %'], ['ramp', 'minUSD', 'Ramp min (USD)'], ['pos', 'mdrPix', 'POS MDR PIX %'], ['pos', 'mdrDebit', 'POS MDR Debit %'], ['pos', 'mdrCredit', 'POS MDR Credit 1x %'], ['pos', 'mdrInstallment', 'POS MDR per extra installment %'], ['pos', 'conversionPct', 'POS conversion %']] as const).map(([g, k, label]) => (
             <div key={k} className="flex items-center justify-between py-1.5"><span className="text-sm text-ink-300">{label}</span><div className="w-32"><Num v={(f as any)[g][k]} on={(n) => setF({ ...f, [g]: { ...(f as any)[g], [k]: n } })} /></div></div>
           ))}
         </div>
