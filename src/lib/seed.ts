@@ -9,7 +9,7 @@ import type { Asset } from './assets'
 const DAY = 86_400_000
 
 export const DEMO = {
-  customer: { email: 'demo@veltra.io', password: 'Demo@2026', pin: '1234' },
+  customer: { email: 'lucas@veltra.io', password: 'Veltra@2026', pin: '1234' },
   merchant: { email: 'merchant@veltra.io', password: 'Merchant@2026', pin: '1234' },
   admin: { email: 'admin@veltra.io', password: 'Admin@2026', pin: '0000' },
   compliance: { email: 'compliance@veltra.io', password: 'Comply@2026', pin: '0000' },

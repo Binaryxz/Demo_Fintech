@@ -39,7 +39,7 @@ export default function Overview() {
   const ledger = useMemo(() => verifyLedger(db), [db.journal.length])
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => { const d0 = new Date(); d0.setHours(0, 0, 0, 0); const s = d0.getTime() - (13 - i) * 86400000; return { label: String(new Date(s).getDate()), v: db.txs.filter((x) => x.ts >= s && x.ts < s + 86400000 && x.status === 'completed').reduce((a, x) => a + x.usd, 0) } }), [db.txs])
   const mix = useMemo(() => { const m: Record<string, number> = {}; db.txs.forEach((x) => { m[x.type] = (m[x.type] ?? 0) + 1 }); return Object.entries(m).sort((a, b) => b[1] - a[1]) }, [db.txs])
-  const colors = ['#7b61ff', '#00e0c6', '#f472b6', '#fbbf24', '#60a5fa', '#a78bfa', '#34d399', '#fb7185', '#22d3ee', '#facc15']
+  const colors = ['#305bf3', '#6fbafc', '#d06978', '#4e5c75', '#9c9c9c', '#a6d6fd', '#e49aa6', '#1c38a6', '#c9cbd1', '#b4515f']
   const kycDist = ['approved', 'review', 'pending', 'rejected', 'none'].map((s) => ({ s, n: customers.filter((u) => u.kycStatus === s).length }))
   return (
     <div className="fade-up space-y-6">
