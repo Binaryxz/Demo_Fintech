@@ -15,7 +15,7 @@ Production build: `npm run build` (output goes to `dist/`).
 
 | Role | Email | Password | PIN |
 |---|---|---|---|
-| Customer | lucas@veltra.io | Veltra@2026 | 1234 |
+| Customer | ethan@veltra.io | Veltra@2026 | 1234 |
 | Merchant (POS) | merchant@veltra.io | Merchant@2026 | 1234 |
 | Admin | admin@veltra.io | Admin@2026 | 0000 |
 | Compliance | compliance@veltra.io | Comply@2026 | 0000 |

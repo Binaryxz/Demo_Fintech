@@ -156,7 +156,7 @@ export const D: Record<string, string[]> = {
   "sec.cooldown": ["Cooldown", "Em carência", "冷却中", "En espera"],
   "sec.cooldownInfo": ["New addresses can be used 24h after being added.", "Novos endereços podem ser usados 24h após o cadastro.", "新地址添加 24 小时后方可使用。", "Las direcciones nuevas se pueden usar 24h después de añadirlas."],
   "sec.current": ["Current", "Atual", "当前", "Actual"],
-  "sec.demoCode": ["Sandbox code", "Código sandbox", "沙盒验证码", "Código sandbox"],
+  "sec.demoCode": ["Verification code", "Código de verificação", "验证码", "Código de verificación"],
   "sec.devices": ["Devices", "Dispositivos", "设备", "Dispositivos"],
   "sec.events": ["Security events", "Eventos de segurança", "安全事件", "Eventos de seguridad"],
   "sec.lastSeen": ["Last seen", "Último acesso", "最后活动", "Último acceso"],

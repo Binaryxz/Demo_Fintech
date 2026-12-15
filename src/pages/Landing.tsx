@@ -4,6 +4,7 @@ import { ArrowRight, Globe2, Bitcoin, CreditCard, ShieldCheck, Repeat, QrCode, B
 import { Logo, WaveChart } from '../components/ui'
 import LangSwitch from '../components/LangSwitch'
 import { useT, fmtMoney } from '../lib/i18n'
+import { COMPANY } from '../lib/company'
 import { useRates, change24h } from '../lib/rates'
 import { BankCard, MiniCard } from '../components/BankCard'
 import { Home as HomeI, Briefcase, Plus, CreditCard as CardI, Bookmark, PiggyBank, Coins, Settings2, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -61,13 +62,13 @@ export default function Landing() {
           <Link to="/login" className="btn-mint">{t('land.demo')} <ArrowRight size={16} /></Link>
         </div>
       </section>
-      <footer className="relative z-10 border-t border-white/5 py-8 text-center text-xs text-ink-400">© 2026 Veltra Financial Technologies · {t('land.footer')}</footer>
+      <SiteFooter />
     </div>
   )
 }
 
 const wave = (n: number, f: number, ph: number, amp: number) => Array.from({ length: n }, (_, i) => 50 + amp * Math.sin(i / f + ph) + amp * 0.45 * Math.sin(i / (f * 0.45) + ph * 2))
-const demoCard = (design: 'aurora' | 'mint' | 'midnight', pan: string) => ({ design, brand: 'VISA' as const, pan, exp: '12/29', cvv: '000', holder: 'LUCAS ALMEIDA', kind: 'debit' as const, status: 'active' as const, form: 'virtual' as const, label: '' })
+const demoCard = (design: 'aurora' | 'mint' | 'midnight', pan: string) => ({ design, brand: 'VISA' as const, pan, exp: '12/29', cvv: '000', holder: 'ETHAN CARTER', kind: 'debit' as const, status: 'active' as const, form: 'virtual' as const, label: '' })
 
 function Phone({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
@@ -95,7 +96,7 @@ function HeroPhones() {
         <div className="relative px-5 pt-10">
           <div className="flex items-center gap-2.5">
             <div className="size-10 rounded-full p-[2px]" style={{ background: 'conic-gradient(from 200deg,#6fbafc,#305bf3,#d06978,#6fbafc)' }}><div className="size-full rounded-full gradient-brand grid place-items-center text-xs font-bold">LA</div></div>
-            <div className="leading-tight flex-1"><div className="text-[10px] text-ink-300">Good day 👋</div><div className="text-sm font-bold">LUCAS ALMEIDA</div></div>
+            <div className="leading-tight flex-1"><div className="text-[10px] text-ink-300">Good day 👋</div><div className="text-sm font-bold">ETHAN CARTER</div></div>
             <span className="icon-bubble size-9"><Settings2 size={15} /></span>
           </div>
           <div className="flex items-center justify-between mt-9 text-ink-300"><ChevronLeft size={18} /><div className="text-center"><div className="text-[36px] font-medium text-white tracking-tight leading-none"><sup className="text-base mr-0.5">$</sup>134,876</div><div className="text-[9px] mt-2">Return: <span className="text-brand-300">$3,000</span> · NDX: <span className="text-up">+2.30%</span></div></div><ChevronRight size={18} /></div>
@@ -124,5 +125,50 @@ function HeroPhones() {
         <TabBar active={3} />
       </Phone>
     </div>
+  )
+}
+
+function SiteFooter() {
+  const { t } = useT()
+  const cols: [string, [string, string][]][] = [
+    [t('ft.product'), [[t('land.f.multi'), '/login'], [t('land.f.crypto'), '/login'], [t('land.f.cards'), '/login'], [t('land.f.pos'), '/login']]],
+    [t('ft.company'), [[t('ft.about'), '#'], [t('ft.careers'), '#'], [t('ft.press'), `mailto:${COMPANY.emails.press}`], [t('ft.security'), '#']]],
+    [t('ft.legal'), [[t('ft.terms'), '#'], [t('ft.privacy'), '#'], [t('ft.cookies'), '#'], [t('ft.complaints'), `mailto:${COMPANY.emails.compliance}`]]],
+  ]
+  const offices = COMPANY.offices.filter((o) => o.address)
+  return (
+    <footer className="relative z-10 border-t border-white/5 mt-6">
+      <div className="max-w-7xl mx-auto px-6 py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr_1.3fr]">
+        <div>
+          <Logo />
+          <p className="text-sm text-ink-400 mt-4 max-w-xs">{t('land.sub')}</p>
+          <div className="text-xs text-ink-500 mt-4">{COMPANY.offices.map((o) => o.city).join(' · ')}</div>
+        </div>
+        {cols.map(([h, links]) => (
+          <div key={h}>
+            <div className="text-xs uppercase tracking-widest text-ink-300 font-semibold mb-4">{h}</div>
+            <ul className="space-y-2.5 text-sm text-ink-400">
+              {links.map(([l, href]) => <li key={l}>{href.startsWith('/') ? <Link to={href} className="hover:text-white">{l}</Link> : <a href={href} className="hover:text-white">{l}</a>}</li>)}
+            </ul>
+          </div>
+        ))}
+        <div>
+          <div className="text-xs uppercase tracking-widest text-ink-300 font-semibold mb-4">{t('ft.contact')}</div>
+          <ul className="space-y-2.5 text-sm text-ink-400">
+            <li><a href={`mailto:${COMPANY.emails.general}`} className="hover:text-white">{COMPANY.emails.general}</a></li>
+            <li><a href={`mailto:${COMPANY.emails.support}`} className="hover:text-white">{COMPANY.emails.support}</a></li>
+            {offices.map((o) => (
+              <li key={o.city} className="pt-2"><div className="text-ink-200 font-medium">{o.city}</div><div>{o.address}</div>{o.phone && <a href={`tel:${o.phone.replace(/[^+\d]/g, '')}`} className="hover:text-white">{o.phone}</a>}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-6 py-6 flex flex-wrap justify-between gap-3 text-xs text-ink-500">
+          <span>© 2026 {COMPANY.legalName}. {t('ft.rights')}</span>
+          <span>{t('land.footer')}</span>
+        </div>
+      </div>
+    </footer>
   )
 }

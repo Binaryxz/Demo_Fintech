@@ -1,0 +1,15 @@
+export const G: Record<string, [string, string, string, string]> = {
+  "ft.product": ["Product", "Produto", "产品", "Producto"],
+  "ft.company": ["Company", "Empresa", "公司", "Empresa"],
+  "ft.legal": ["Legal", "Legal", "法律", "Legal"],
+  "ft.contact": ["Contact", "Contato", "联系我们", "Contacto"],
+  "ft.about": ["About us", "Sobre nós", "关于我们", "Sobre nosotros"],
+  "ft.careers": ["Careers", "Carreiras", "招聘", "Empleo"],
+  "ft.press": ["Press", "Imprensa", "媒体", "Prensa"],
+  "ft.security": ["Security", "Segurança", "安全", "Seguridad"],
+  "ft.terms": ["Terms of service", "Termos de uso", "服务条款", "Términos del servicio"],
+  "ft.privacy": ["Privacy policy", "Política de privacidade", "隐私政策", "Política de privacidad"],
+  "ft.cookies": ["Cookie policy", "Política de cookies", "Cookie 政策", "Política de cookies"],
+  "ft.complaints": ["Complaints", "Ouvidoria", "投诉", "Reclamaciones"],
+  "ft.rights": ["All rights reserved.", "Todos os direitos reservados.", "保留所有权利。", "Todos los derechos reservados."],
+}

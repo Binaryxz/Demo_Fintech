@@ -50,7 +50,7 @@ export default function Login() {
           <h2 className="text-5xl font-extrabold tracking-tight leading-[1.02] max-w-md">{t('auth.heroTitle')}</h2>
           <p className="text-white/80 mt-4 max-w-md">{t('auth.heroSub')}</p>
         </div>
-        <div className="relative flex gap-6 text-xs text-white/70"><span>PCI DSS L1*</span><span>ISO 27001*</span><span>SOC 2 Type II*</span><span>* {t('auth.simulated')}</span></div>
+        <div className="relative flex gap-6 text-xs text-white/70"><span>{t('auth.simulated')}</span></div>
       </div>
       <div className="flex flex-col p-6 md:p-12">
         <div className="flex justify-between items-center"><Link to="/" className="lg:hidden"><Logo /></Link><div className="ml-auto"><LangSwitch /></div></div>

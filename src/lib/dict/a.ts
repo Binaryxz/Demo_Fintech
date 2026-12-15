@@ -74,7 +74,7 @@ export const A: Record<string, string[]> = {
   "adm.embargoed": ["Embargoed / high-risk", "Embargados / alto risco", "禁运 / 高风险", "Embargados / alto riesgo"],
   "adm.endImpersonation": ["End impersonation", "Encerrar personificação", "结束代入", "Finalizar suplantación"],
   "adm.entries": ["Entries", "Lançamentos", "分录", "Asientos"],
-  "adm.env": ["Sandbox · all systems operational", "Sandbox · todos os sistemas operacionais", "沙盒环境 · 所有系统运行正常", "Sandbox · todos los sistemas operativos"],
+  "adm.env": ["All systems operational", "Todos os sistemas operacionais", "所有系统运行正常", "Todos los sistemas operativos"],
   "adm.escalate": ["Escalate", "Escalar", "升级", "Escalar"],
   "adm.escalateCompliance": ["Escalate to compliance", "Escalar ao compliance", "升级至合规", "Escalar a cumplimiento"],
   "adm.escalated": ["Escalated to compliance", "Escalado ao compliance", "已升级至合规", "Escalado a cumplimiento"],
