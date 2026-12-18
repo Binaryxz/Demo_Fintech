@@ -54,11 +54,18 @@ export default function Rules() {
             {num('newAccountUSD', 'New account value', 'USD')}
             {num('travelRuleUSD', 'Travel Rule threshold', 'USD')}
             {num('passThroughPct', 'Pass-through ratio', '%')}
-            <div className="font-bold mt-5 mb-1">🇧🇷 🇪🇺 🇺🇸</div>
+            <div className="font-bold mt-5 mb-1">Smurfing</div>
+            {num('smurfWindowH', 'Smurfing window', 'h')}
+            {num('smurfMinParties', 'Min. distinct counterparties', '#')}
+            {num('smurfMaxUSD', 'Sub-threshold ticket (max)', 'USD')}
+            {num('smurfAggUSD', 'Aggregate volume (min)', 'USD')}
+            <div className="font-bold mt-5 mb-1">🇧🇷 🇪🇺 🇩🇪 🇬🇧 🇺🇸</div>
             {num('pixNightLimitBRL', 'BR · PIX noturno (20h–6h)', 'R$')}
             {num('coeBRL', 'BR · COAF COE', 'R$')}
             {num('in1888BRL', 'BR · IN 1.888 mensal', 'R$')}
             {num('euUnhostedEUR', 'EU · TFR unhosted wallet', '€')}
+            {num('deCashEUR', 'DE · GwG Bargeld-Identifizierung', '€')}
+            {num('ukAppGBP', 'UK · APP scam review (new payee)', '£')}
             {num('ctrUSD', 'US · FinCEN CTR', 'USD')}
             {num('usTravelUSD', 'US · Travel Rule', 'USD')}
           </div>

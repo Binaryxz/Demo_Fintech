@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom'
-import { LayoutDashboard, Users, ScanFace, ShieldAlert, Activity, BookOpen, Percent, Scale, QrCode, ScrollText, Landmark, LogOut, SlidersHorizontal, LifeBuoy, Globe2, CreditCard } from 'lucide-react'
+import { LayoutDashboard, Users, ScanFace, ShieldAlert, Activity, BookOpen, Percent, Scale, QrCode, ScrollText, Landmark, LogOut, SlidersHorizontal, LifeBuoy, Globe2, CreditCard, Network, HandCoins } from 'lucide-react'
 import { Logo } from '../../components/ui'
 import { Avatar } from '../app/AppLayout'
 import LangSwitch from '../../components/LangSwitch'
@@ -15,7 +15,7 @@ export function useStaff() {
 }
 const PERMS: Record<string, string[]> = {
   admin: ['*'],
-  compliance: ['overview', 'users', 'kyc', 'compliance', 'regulatory', 'monitoring', 'audit', 'rules', 'ledger.read', 'pos', 'support', 'cards'],
+  compliance: ['overview', 'users', 'kyc', 'compliance', 'smurfing', 'credit', 'regulatory', 'monitoring', 'audit', 'rules', 'ledger.read', 'pos', 'support', 'cards'],
   support: ['overview', 'users', 'monitoring', 'support', 'cards'],
 }
 
@@ -32,6 +32,8 @@ export default function AdminLayout() {
     { to: '/admin/cards', i: <CreditCard size={18} />, k: 'adm.cards', p: 'cards', badge: db.cards.filter((c) => c.status === 'shipping').length },
     { to: '/admin/kyc', i: <ScanFace size={18} />, k: 'adm.kyc', p: 'kyc', badge: pendingKyc },
     { to: '/admin/compliance', i: <ShieldAlert size={18} />, k: 'adm.compliance', p: 'compliance', badge: openAlerts + held },
+    { to: '/admin/smurfing', i: <Network size={18} />, k: 'adm.smurfing', p: 'smurfing' },
+    { to: '/admin/credit', i: <HandCoins size={18} />, k: 'adm.credit', p: 'credit', badge: db.loans.filter((l) => l.status === 'overdue').length },
     { to: '/admin/regulatory', i: <Globe2 size={18} />, k: 'adm.regulatory', p: 'regulatory', badge: db.reports.filter((r) => r.status === 'draft').length },
     { to: '/admin/support', i: <LifeBuoy size={18} />, k: 'adm.support', p: 'support', badge: db.tickets.filter((x) => x.status === 'pending_agent' || x.status === 'open').length },
     { to: '/admin/monitoring', i: <Activity size={18} />, k: 'adm.monitoring', p: 'monitoring' },

@@ -30,10 +30,13 @@ The login screen has one-click buttons for each role and a "reset sandbox data" 
 - Crypto buy, sell, send and receive (BTC, ETH, SOL, USDT, USDC, DePix), including the Travel Rule
 - Crypto on-ramp and off-ramp (PIX ↔ stablecoins)
 - International debit card and crypto card, with controls and limits
-- Crypto/PIX POS terminal for USDT, USDC and DePix
+- Crypto/PIX POS terminal: shopper pays PIX, debit or credit; merchant settles in USDT, USDC, DePix or Bitcoin (Lightning)
 - Simulated KYC and KYB: documents, liveness check, sanctions/PEP screening, UBOs
 - Security: TOTP 2FA, SCA step-up, passkey, auto-lock, login lockout, withdrawal whitelist, anti-phishing code
-- Admin: users, KYC queue, AML compliance (alerts, cases, SAR filing), transaction monitoring, double-entry ledger with a hash chain, treasury, fees, rules, POS and audit log
-- Regulatory by jurisdiction: Brazil (BCB/COAF/RFB, MED, IN 1.888), Europe (AMLD/TFR/MiCA/PSD2/DAC8) and USA (FinCEN CTR/SAR, OFAC, Reg E, FATCA)
+- Credit and microcredit: credit score (0–1000), pre-approved limits, microcredit / personal / working capital, Price-table simulator with IOF, origination fee and CET/APR, signing with SCA, installments and late charges
+- Receivables anticipation: card receivables agenda (CERC/TAG/Núclea) and boletos, boleto issuance, pro-rata discount simulator, IOF on boleto discounting
+- Smurfing detection: real-time fan-in / fan-out rules plus a network-analysis console (fan-in, fan-out and mule rings) with risk score, graph, case opening and SAR/COS drafts
+- Admin: users, KYC queue, AML compliance (alerts, cases, SAR filing), transaction monitoring, credit book with arrears ageing and write-off, double-entry ledger with a hash chain, treasury, fees, rules, POS and audit log
+- Regulatory by jurisdiction: Brazil (BCB/COAF/RFB, MED, IN 1.888), Europe (AMLD/TFR/MiCA/PSD2/DAC8), Germany (BaFin, GwG, KWG/KMAG, ZAG, FIU goAML, Transparenzregister), United Kingdom (FCA, PSR APP-fraud reimbursement, Confirmation of Payee, NCA SAR/DAML, OFSI, HMRC CARF) and USA (FinCEN CTR/SAR, OFAC, Reg E, FATCA)
 - Support: customer help center and tickets, plus an agent desk with SLAs, macros, identity verification and escalation
 - Languages: Portuguese, English, Spanish and Chinese

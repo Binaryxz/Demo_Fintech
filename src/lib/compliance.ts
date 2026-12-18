@@ -1,7 +1,7 @@
 import type { DB, RiskLevel, Tx, User, Alert } from './types'
 import { uid } from './store'
 import { convert } from './rates'
-import { jurisdictionOf, sarTypeFor, type ReportType } from './jurisdictions'
+import { jurisdictionOf, isEUJur, sarTypeFor, type ReportType } from './jurisdictions'
 import { sha256 } from './crypto'
 
 export const RULES: Record<string, { name: string; desc: string; severity: RiskLevel; weight: number; info?: boolean; jur?: string }> = {
@@ -11,6 +11,14 @@ export const RULES: Record<string, { name: string; desc: string; severity: RiskL
   US_CTR: { name: 'FinCEN CTR (> $10k)', desc: 'BSA: currency transaction above $10,000 -> CTR filing', severity: 'low', weight: 10, jur: 'US' },
   US_TRAVEL: { name: 'US Travel Rule (>= $3k)', desc: '31 CFR 1010.410: originator/beneficiary recordkeeping', severity: 'low', weight: 0, info: true, jur: 'US' },
   OFAC: { name: 'OFAC SDN hit', desc: 'US person: blocked/rejected - OFAC report within 10 business days', severity: 'critical', weight: 100, jur: 'US' },
+  UK_COP: { name: 'UK Confirmation of Payee', desc: 'PSR SD 17: name check against payee account before FPS/CHAPS', severity: 'low', weight: 0, info: true, jur: 'GB' },
+  UK_APP: { name: 'UK APP scam risk (new payee)', desc: 'PSR SD 19: first payment to a new payee above threshold - warning + review (reimbursement up to GBP 85k)', severity: 'medium', weight: 25, jur: 'GB' },
+  UK_TRAVEL: { name: 'UK crypto Travel Rule', desc: 'MLRs 2017 Part 7A: originator/beneficiary info >= EUR 1,000', severity: 'low', weight: 0, info: true, jur: 'GB' },
+  UK_OFSI: { name: 'OFSI sanctions hit', desc: 'UK financial sanctions: freeze + report to OFSI', severity: 'critical', weight: 100, jur: 'GB' },
+  DE_CASH: { name: 'GwG Bargeld >= EUR 10.000', desc: '§ 10 Abs. 3 GwG: Identifizierungspflicht bei Bargeldtransaktionen', severity: 'low', weight: 10, jur: 'DE' },
+  SMURF_FAN_OUT: { name: 'Smurfing - fan-out', desc: 'Funds split into many sub-threshold payments to distinct beneficiaries', severity: 'high', weight: 45 },
+  SMURF_FAN_IN: { name: 'Smurfing - fan-in', desc: 'Many distinct senders paying sub-threshold amounts into one account', severity: 'high', weight: 45 },
+  SMURF_CONVERGENCE: { name: 'Smurfing - mule ring', desc: 'Several unrelated customers paying sub-threshold amounts to the same beneficiary', severity: 'high', weight: 45 },
   EU_TFR: { name: 'EU TFR data captured', desc: 'Reg. 2023/1113: originator & beneficiary info on every crypto transfer', severity: 'low', weight: 0, info: true, jur: 'EU' },
   EU_UNHOSTED: { name: 'EU unhosted wallet > EUR 1,000', desc: 'TFR art. 14(5): verify ownership/control of self-hosted address', severity: 'medium', weight: 20, jur: 'EU' },
   FROZEN: { name: 'Account frozen', desc: 'Customer account is frozen — all debits blocked', severity: 'critical', weight: 100 },
@@ -115,6 +123,18 @@ export function screenTx(d: DB, user: User, tx: Omit<Tx, 'risk' | 'journalIds' |
   const day = d.txs.filter((t) => t.userId === user.id && t.ts > tx.ts - 86_400_000)
   const nearThreshold = (u: number) => u >= R.structuringLowUSD && u <= R.structuringHighUSD
   if (on('STRUCTURING') && nearThreshold(usd) && day.filter((t) => nearThreshold(t.usd)).length + 1 >= R.structuringCount) { rules.push('STRUCTURING'); review = true }
+  if (on('SMURF_FAN_OUT') && tx.type === 'transfer_out' && usd <= R.smurfMaxUSD && tx.counterparty?.account) {
+    const win = d.txs.filter((t) => t.userId === user.id && t.type === 'transfer_out' && t.ts > tx.ts - R.smurfWindowH * 3600_000 && t.usd <= R.smurfMaxUSD)
+    const bens = new Set([...win.map((t) => t.counterparty?.account ?? t.counterparty?.name), tx.counterparty.account])
+    const agg = win.reduce((s, t) => s + t.usd, 0) + usd
+    if (bens.size >= R.smurfMinParties && agg >= R.smurfAggUSD) { rules.push('SMURF_FAN_OUT'); review = true }
+  }
+  if (on('SMURF_FAN_IN') && (tx.type === 'deposit' || tx.type === 'transfer_in') && usd <= R.smurfMaxUSD && tx.counterparty?.name) {
+    const win = d.txs.filter((t) => t.userId === user.id && (t.type === 'deposit' || t.type === 'transfer_in') && t.ts > tx.ts - R.smurfWindowH * 3600_000 && t.usd <= R.smurfMaxUSD)
+    const senders = new Set([...win.map((t) => t.counterparty?.name), tx.counterparty.name])
+    const agg = win.reduce((s, t) => s + t.usd, 0) + usd
+    if (senders.size >= R.smurfMinParties && agg >= R.smurfAggUSD) { rules.push('SMURF_FAN_IN'); review = true }
+  }
   if (on('NEW_ACCOUNT') && tx.ts - user.createdAt < R.newAccountDays * 86_400_000 && usd >= R.newAccountUSD) rules.push('NEW_ACCOUNT')
   if (on('PASS_THROUGH') && isOutgoing(tx as Tx)) {
     const inflow = day.filter((t) => ['deposit', 'transfer_in', 'crypto_receive'].includes(t.type)).reduce((s, t) => s + t.usd, 0)
@@ -133,7 +153,16 @@ export function screenTx(d: DB, user: User, tx: Omit<Tx, 'risk' | 'journalIds' |
     if (on('US_TRAVEL') && ['transfer_out', 'crypto_send'].includes(tx.type) && usd >= R.usTravelUSD) rules.push('US_TRAVEL')
     if (rules.includes('SANCTIONS') || rules.includes('SANCTIONED_COUNTRY') || rules.includes('BLACKLISTED_ADDRESS')) rules.push('OFAC')
   }
-  if (jur === 'EU' && tx.type === 'crypto_send') {
+  if (jur === 'GB') {
+    if (on('UK_COP') && tx.type === 'transfer_out' && (tx.rail === 'FPS' || tx.rail === 'CHAPS')) rules.push('UK_COP')
+    if (on('UK_APP') && tx.type === 'transfer_out' && (tx.rail === 'FPS' || tx.rail === 'CHAPS') && convert(usd, 'USD', 'GBP') >= R.ukAppGBP && !d.txs.some((t) => t.userId === user.id && t.type === 'transfer_out' && t.counterparty?.account && t.counterparty.account === tx.counterparty?.account)) { rules.push('UK_APP'); review = true }
+    if (on('UK_TRAVEL') && tx.type === 'crypto_send' && convert(usd, 'USD', 'EUR') >= 1000) rules.push('UK_TRAVEL')
+    if (rules.includes('SANCTIONS') || rules.includes('SANCTIONED_COUNTRY')) rules.push('UK_OFSI')
+  }
+  if (jur === 'DE') {
+    if (on('DE_CASH') && tx.rail === 'CASH' && convert(usd, 'USD', 'EUR') >= R.deCashEUR) rules.push('DE_CASH')
+  }
+  if (isEUJur(jur) && tx.type === 'crypto_send') {
     if (on('EU_TFR')) rules.push('EU_TFR')
     if (on('EU_UNHOSTED') && (tx.counterparty?.bank ?? 'Self-hosted') === 'Self-hosted' && convert(usd, 'USD', 'EUR') > R.euUnhostedEUR) { rules.push('EU_UNHOSTED'); review = true }
   }
@@ -182,6 +211,9 @@ export function autoReports(d: DB, user: User, tx: Tx) {
   const mk = (type: ReportType, narrative: string) => d.reports.unshift({ id: uid('rpt'), ts: tx.ts, type, jurisdiction: jurisdictionOf(user.country), userId: user.id, txId: tx.id, amountUSD: tx.usd, status: 'draft', narrative })
   if (tx.risk.rules.includes('BR_COE')) mk('COAF_COE', `Operacao de ${tx.amount.toFixed(2)} ${tx.asset} por ${user.name} (CPF ${user.docNumber ?? 'n/d'}) >= R$ ${d.rules.coeBRL.toLocaleString('pt-BR')}.`)
   if (tx.risk.rules.includes('US_CTR')) mk('FINCEN_CTR', `Currency transaction of USD ${tx.usd.toFixed(2)} by ${user.name} exceeds $${d.rules.ctrUSD.toLocaleString()}.`)
+  if (tx.risk.rules.includes('UK_OFSI')) mk('UK_OFSI', `Transaction ${tx.id} by ${user.name} matched the OFSI consolidated list - funds frozen, report to OFSI.`)
+  if (tx.risk.rules.includes('UK_APP') && tx.status === 'pending_review') mk('UK_DAML', `First payment of GBP ${convert(tx.usd, 'USD', 'GBP').toFixed(2)} by ${user.name} to new payee ${tx.counterparty?.name ?? ''} held on APP-scam suspicion. If suspicion persists, request DAML consent from NCA before releasing.`)
+  if (tx.risk.rules.includes('DE_CASH')) mk('DE_VERDACHT', `Bargeldtransaktion EUR ${convert(tx.usd, 'USD', 'EUR').toFixed(2)} von ${user.name} >= EUR ${d.rules.deCashEUR.toLocaleString('de-DE')} - Identifizierung nach § 10 Abs. 3 GwG dokumentiert; Prüfung auf Verdachtsmeldung.`)
   if (tx.risk.rules.includes('OFAC')) mk('OFAC_BLOCKED', `Transaction ${tx.id} ${tx.status === 'blocked' ? 'rejected' : 'blocked'} - counterparty ${tx.counterparty?.name ?? tx.address ?? ''} matched OFAC/sanctions screening.`)
 }
 export { sarTypeFor }

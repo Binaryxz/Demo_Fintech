@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate, Link } from 'react-router-dom'
-import { Home, Wallet, Send, ArrowLeftRight, Bitcoin, Repeat, CreditCard, QrCode, Building2, ShieldCheck, Settings, LogOut, Eye, EyeOff, Lock, ListOrdered, MoreHorizontal, AlertTriangle, UserCog, LifeBuoy, Plus, Briefcase, Bookmark, Bell } from 'lucide-react'
+import { Home, Wallet, Send, ArrowLeftRight, Bitcoin, Repeat, CreditCard, QrCode, Building2, ShieldCheck, Settings, LogOut, Eye, EyeOff, Lock, ListOrdered, MoreHorizontal, AlertTriangle, UserCog, LifeBuoy, Plus, Briefcase, Bookmark, Bell, HandCoins, CalendarClock } from 'lucide-react'
 import { Logo, Field } from '../../components/ui'
 import LangSwitch from '../../components/LangSwitch'
 import { useT } from '../../lib/i18n'
@@ -40,6 +40,8 @@ export default function AppLayout() {
     { to: '/app/ramp', i: <Repeat size={19} />, k: 'nav.ramp' },
     { to: '/app/cards', i: <CreditCard size={19} />, k: 'nav.cards' },
     { to: '/app/pos', i: <QrCode size={19} />, k: 'nav.pos' },
+    { to: '/app/credit', i: <HandCoins size={19} />, k: 'nav.credit' },
+    { to: '/app/receivables', i: <CalendarClock size={19} />, k: 'nav.receivables' },
     { to: '/app/business', i: <Building2 size={19} />, k: 'nav.business' },
     { to: '/app/activity', i: <ListOrdered size={19} />, k: 'nav.activity' },
     { to: '/app/security', i: <ShieldCheck size={19} />, k: 'nav.security' },
@@ -60,6 +62,8 @@ export default function AppLayout() {
     { to: '/app/crypto', i: <Bitcoin size={20} />, k: 'act.crypto' },
     { to: '/app/ramp', i: <Repeat size={20} />, k: 'act.ramp' },
     { to: '/app/pos', i: <QrCode size={20} />, k: 'nav.pos' },
+    { to: '/app/credit', i: <HandCoins size={20} />, k: 'nav.credit' },
+    { to: '/app/receivables', i: <CalendarClock size={20} />, k: 'nav.receivables' },
   ]
   const [fab, setFab] = useState(false)
   const tabCls = ({ isActive }: { isActive: boolean }) => `grid place-items-center h-14 transition ${isActive ? 'text-white drop-shadow-[0_0_10px_rgba(111,186,252,.8)]' : 'text-ink-500 hover:text-ink-300'}`

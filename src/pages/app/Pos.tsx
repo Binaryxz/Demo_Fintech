@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { Delete, Zap, Check, X, Plus, Store, Wifi, Printer, RotateCcw, Smartphone, Loader2, Nfc, CreditCard, Link as LinkIcon, Copy, ExternalLink } from 'lucide-react'
+import { Delete, Zap, Check, X, Plus, Store, Wifi, Printer, RotateCcw, Smartphone, Loader2, Nfc, CreditCard, Link as LinkIcon, Copy, ExternalLink, Bitcoin } from 'lucide-react'
 import { useMe } from './AppLayout'
 import { fmtMoney, fmtDate, useT } from '../../lib/i18n'
 import { PageHeader, Field, Modal, toast, Status, Stat, Bars, Tabs, LogoMark } from '../../components/ui'
@@ -14,6 +14,11 @@ import { randomHex } from '../../lib/crypto'
 import type { Merchant, PosCharge } from '../../lib/types'
 import { convert } from '../../lib/rates'
 import { NETWORKS } from '../../lib/assets'
+
+const SETTLE = ['USDT', 'USDC', 'DEPIX', 'BTC'] as const
+/** POS defaults: BTC settles over Lightning (instant, sub-cent fees) */
+export const settleNet = (a: Merchant['settlementAsset']) => (a === 'BTC' ? 'Lightning' : NETWORKS[a][0])
+const aLabel = (a: string) => (a === 'DEPIX' ? 'DePix' : a === 'BTC' ? 'Bitcoin' : a)
 
 const METHODS: { id: 'PIX' | 'DEBIT' | 'CREDIT'; color: string }[] = [
   { id: 'PIX', color: '#32bcad' },
@@ -64,7 +69,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
   const [left, setLeft] = useState(900)
   const [err, setErr] = useState('')
   const { me } = useMe()
-  const setSettle = (a: Merchant['settlementAsset']) => { mutate((d) => { d.merchants = d.merchants.map((x) => (x.id === m.id ? { ...x, settlementAsset: a, settlementNetwork: NETWORKS[a][0] } : x)); audit(d, me.email, 'MERCHANT_UPDATE', m.id, `settlement ${a}`) }); toast('ok', t('pos.settleSet', { a: a === 'DEPIX' ? 'DePix' : a })) }
+  const setSettle = (a: Merchant['settlementAsset']) => { mutate((d) => { d.merchants = d.merchants.map((x) => (x.id === m.id ? { ...x, settlementAsset: a, settlementNetwork: settleNet(a) } : x)); audit(d, me.email, 'MERCHANT_UPDATE', m.id, `settlement ${a}`) }); toast('ok', t('pos.settleSet', { a: aLabel(a) })) }
   const amount = (+digits || 0) / 100
   const live = charge ? db.charges.find((c) => c.id === charge.id) ?? charge : null
   useEffect(() => { if (screen !== 'qr') return; const i = setInterval(() => setLeft((x) => { if (x <= 1) { setScreen('fail'); return 0 } return x - 1 }), 1000); return () => clearInterval(i) }, [screen])
@@ -96,7 +101,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
       <div className="xl:col-span-2 flex flex-col items-center">
         <select className="input !w-auto !h-10 mb-3" value={terminal} onChange={(e) => setTerminal(e.target.value)}>{m.terminals.map((x) => <option key={x.id} value={x.id}>{x.serial} · {x.model}</option>)}</select>
         <div className="flex items-center gap-2 mb-4 text-xs text-ink-300">{t('pos.receiveIn')}
-          <div className="flex rounded-full bg-ink-900 p-1">{(['USDT', 'USDC', 'DEPIX'] as const).map((a) => <button key={a} onClick={() => setSettle(a)} className={`px-3 py-1.5 rounded-full font-semibold cursor-pointer ${m.settlementAsset === a ? 'bg-brand-500 text-white' : 'text-ink-300 hover:text-white'}`}>{a === 'DEPIX' ? 'DePix' : a}</button>)}</div>
+          <div className="flex rounded-full bg-ink-900 p-1">{SETTLE.map((a) => <button key={a} onClick={() => setSettle(a)} className={`px-3 py-1.5 rounded-full font-semibold cursor-pointer ${m.settlementAsset === a ? (a === 'BTC' ? 'bg-[#f7931a] text-ink-950' : 'bg-brand-500 text-white') : 'text-ink-300 hover:text-white'}`}>{a === 'BTC' ? <span className="flex items-center gap-1"><Bitcoin size={13} />BTC</span> : aLabel(a)}</button>)}</div>
         </div>
         <div className="w-[330px] max-w-full rounded-[44px] bg-gradient-to-b from-[#23263a] to-[#15171d] p-3 shadow-[0_40px_80px_-20px_rgba(0,0,0,.9)] border border-white/10">
           <div className="flex items-center justify-between px-5 pt-2 pb-3 text-[10px] text-ink-300"><span className="flex items-center gap-1"><LogoMark size={14} />Veltra Pay</span><span className="flex items-center gap-1.5"><Wifi size={11} />4G ▮▮▮</span></div>
@@ -117,7 +122,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
                   </button>
                 ))}
               </div>
-              <div className="text-[10px] text-ink-400 text-center mb-2">{t('pos.youReceive', { a: m.settlementAsset === 'DEPIX' ? 'DePix' : m.settlementAsset })}</div>
+              <div className="text-[10px] text-ink-400 text-center mb-2">{t('pos.youReceive', { a: aLabel(m.settlementAsset) })}</div>
               <button onClick={() => setScreen('amount')} className="btn-ghost w-full btn-sm">{t('common.back')}</button>
             </>)}
             {screen === 'installments' && (<>
@@ -132,6 +137,7 @@ function TerminalSim({ m, charges }: { m: Merchant; charges: PosCharge[] }) {
             {screen === 'qr' && live && (<>
               <div className="text-center"><div className="text-[11px] text-ink-400">PIX</div><div className="text-xl font-extrabold">{fmtMoney(live.amountBRL, 'BRL')}</div></div>
               <div className="flex-1 grid place-items-center"><div className="bg-white p-3 rounded-2xl"><QRCodeSVG value={live.payload} size={170} /></div></div>
+              {live.settleAsset === 'BTC' && <div className="text-center text-[10px] text-[#f7931a] font-semibold -mt-1 mb-1">PIX → {fmtMoney(live.settleAmount, 'BTC')} · ⚡ {Math.round(live.settleAmount * 1e8).toLocaleString()} sats</div>}
               <div className="text-center text-[10px] text-ink-400 mb-2">{t('pos.waiting')} · {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</div>
               <button onClick={reset} className="btn-ghost w-full btn-sm">{t('common.cancel')}</button>
             </>)}
@@ -193,7 +199,7 @@ function PayLinkCard({ m, terminal }: { m: Merchant; terminal: string }) {
   return (
     <div className="card card-pad">
       <div className="flex items-center gap-2 font-bold"><LinkIcon size={18} className="text-brand-300" />{t('pos.link')}</div>
-      <p className="text-xs text-ink-400 mt-1 mb-4">{t('pos.linkSub', { a: m.settlementAsset === 'DEPIX' ? 'DePix' : m.settlementAsset })}</p>
+      <p className="text-xs text-ink-400 mt-1 mb-4">{t('pos.linkSub', { a: aLabel(m.settlementAsset) })}</p>
       <div className="grid sm:grid-cols-[1fr_1.4fr_auto] gap-3 items-end">
         <Field label={t('common.amount') + ' (BRL)'}><input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(',', '.'))} /></Field>
         <Field label={t('pos.linkDesc')}><input className="input" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t('pos.linkDescPh')} /></Field>
@@ -300,8 +306,8 @@ function MerchantSettings({ m }: { m: Merchant }) {
       <div className="card card-pad">
         <div className="font-bold mb-1">{t('pos.settlement')}</div>
         <p className="text-xs text-ink-400 mb-4">{t('pos.settlementSub')}</p>
-        <div className="grid grid-cols-2 gap-2">{(['USDT', 'USDC', 'DEPIX'] as const).map((a) => <button key={a} onClick={() => set({ settlementAsset: a, settlementNetwork: NETWORKS[a][0] })} className={`rounded-2xl border p-4 text-left cursor-pointer ${m.settlementAsset === a ? 'border-brand-500 bg-brand-500/10' : 'border-white/10'}`}><div className="font-bold">{a === 'DEPIX' ? 'DePix' : a}</div><div className="text-[11px] text-ink-400">{t('pos.settleCrypto')}</div></button>)}</div>
-        <Field label={t('tx.network')}><select className="input mt-4" value={m.settlementNetwork ?? NETWORKS[m.settlementAsset][0]} onChange={(e) => set({ settlementNetwork: e.target.value })}>{NETWORKS[m.settlementAsset].map((n) => <option key={n}>{n}</option>)}</select></Field>
+        <div className="grid grid-cols-2 gap-2">{SETTLE.map((a) => <button key={a} onClick={() => set({ settlementAsset: a, settlementNetwork: settleNet(a) })} className={`rounded-2xl border p-4 text-left cursor-pointer ${m.settlementAsset === a ? 'border-brand-500 bg-brand-500/10' : 'border-white/10'}`}><div className="font-bold flex items-center gap-1.5">{a === 'BTC' && <Bitcoin size={16} className="text-[#f7931a]" />}{aLabel(a)}</div><div className="text-[11px] text-ink-400">{a === 'BTC' ? t('pos.settleBtc') : t('pos.settleCrypto')}</div></button>)}</div>
+        <Field label={t('tx.network')}><select className="input mt-4" value={m.settlementNetwork ?? settleNet(m.settlementAsset)} onChange={(e) => set({ settlementNetwork: e.target.value })}>{NETWORKS[m.settlementAsset].map((n) => <option key={n}>{n}</option>)}</select></Field>
       </div>
       <div className="card card-pad">
         <div className="font-bold mb-4">{t('pos.pricing')}</div>
@@ -319,7 +325,7 @@ function MerchantOnboarding({ open, onClose, onDone }: { open: boolean; onClose:
   const create = () => {
     if (me.kycLevel < 2) { toast('err', t('err.KYC_LEVEL_2_REQUIRED')); return }
     const id = uid('mch')
-    mutate((d) => { d.merchants.push({ id, ownerId: me.id, name: f.name, taxId: f.taxId.replace(/\D/g, ''), mcc: f.mcc, settlementAsset: f.settlementAsset, settlementNetwork: NETWORKS[f.settlementAsset][0], createdAt: Date.now(), status: 'active', terminals: [{ id: uid('trm'), serial: 'VLT-SOFT-' + randomHex(3).toUpperCase(), model: 'Tap-to-Pay (SoftPOS)', status: 'online', location: '—', lastSeen: Date.now() }] }); audit(d, me.email, 'MERCHANT_CREATED', id, f.name) })
+    mutate((d) => { d.merchants.push({ id, ownerId: me.id, name: f.name, taxId: f.taxId.replace(/\D/g, ''), mcc: f.mcc, settlementAsset: f.settlementAsset, settlementNetwork: settleNet(f.settlementAsset), createdAt: Date.now(), status: 'active', terminals: [{ id: uid('trm'), serial: 'VLT-SOFT-' + randomHex(3).toUpperCase(), model: 'Tap-to-Pay (SoftPOS)', status: 'online', location: '—', lastSeen: Date.now() }] }); audit(d, me.email, 'MERCHANT_CREATED', id, f.name) })
     onDone(id); onClose(); toast('ok', t('pos.merchantCreated'))
   }
   return (
@@ -328,7 +334,7 @@ function MerchantOnboarding({ open, onClose, onDone }: { open: boolean; onClose:
         <Field label={t('kyb.tradeName')}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="CNPJ"><input className="input" value={f.taxId} onChange={(e) => setF({ ...f, taxId: maskCNPJ(e.target.value) })} /></Field>
         <Field label="MCC"><select className="input" value={f.mcc} onChange={(e) => setF({ ...f, mcc: e.target.value })}>{[['5812', 'Restaurants'], ['5814', 'Fast food / Café'], ['5411', 'Grocery'], ['5651', 'Clothing'], ['5732', 'Electronics'], ['7230', 'Beauty']].map(([k, n]) => <option key={k} value={k}>{k} · {n}</option>)}</select></Field>
-        <Field label={t('pos.settlement')}><select className="input" value={f.settlementAsset} onChange={(e) => setF({ ...f, settlementAsset: e.target.value as any })}>{['USDT', 'USDC', 'DEPIX'].map((a) => <option key={a}>{a}</option>)}</select></Field>
+        <Field label={t('pos.settlement')}><select className="input" value={f.settlementAsset} onChange={(e) => setF({ ...f, settlementAsset: e.target.value as any })}>{SETTLE.map((a) => <option key={a} value={a}>{aLabel(a)}</option>)}</select></Field>
         <button disabled={f.name.length < 2} onClick={create} className="btn-primary w-full">{t('pos.createMerchant')}</button>
       </div>
     </Modal>

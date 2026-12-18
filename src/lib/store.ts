@@ -3,8 +3,8 @@ import type { Asset } from './assets'
 import type { DB, JournalLine, JournalEntry, Audit, User } from './types'
 import { randomHex, sha256 } from './crypto'
 
-const KEY = 'veltra.db.v9'
-const SIG_KEY = 'veltra.db.v9.sig'
+const KEY = 'veltra.db.v10'
+const SIG_KEY = 'veltra.db.v10.sig'
 const PEPPER = 'veltra-demo-integrity-pepper'
 
 export const uid = (p: string) => `${p}_${randomHex(5)}`
@@ -54,7 +54,7 @@ export function resetDB(seed: () => DB, populate?: () => void) {
 
 /** All mutations go through here: copy-on-write so React sees a new snapshot. */
 export function mutate<T>(fn: (d: DB) => T): T {
-  const next: DB = { ...db, users: [...db.users], txs: [...db.txs], journal: [...db.journal], balances: { ...db.balances }, cards: [...db.cards], kyc: [...db.kyc], alerts: [...db.alerts], merchants: [...db.merchants], charges: [...db.charges], audit: [...db.audit], reports: [...db.reports], tickets: [...db.tickets], savedBeneficiaries: [...db.savedBeneficiaries] }
+  const next: DB = { ...db, users: [...db.users], txs: [...db.txs], journal: [...db.journal], balances: { ...db.balances }, cards: [...db.cards], kyc: [...db.kyc], alerts: [...db.alerts], merchants: [...db.merchants], charges: [...db.charges], audit: [...db.audit], reports: [...db.reports], tickets: [...db.tickets], loans: [...db.loans], receivables: [...db.receivables], savedBeneficiaries: [...db.savedBeneficiaries] }
   const r = fn(next)
   db = next
   persist()
@@ -104,6 +104,8 @@ export const A = {
   rev: (k: string) => `R:fees:${k}`,
   netExp: (a: Asset) => `X:network_fees:${a}`,
   capital: (a: Asset) => `E:capital:${a}`,
+  loans: (a: Asset) => `A:loans:${a}`,
+  receivables: (a: Asset) => `A:receivables_purchased:${a}`,
 }
 
 /** customer balance (liability, natural credit) */

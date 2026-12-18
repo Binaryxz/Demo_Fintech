@@ -49,6 +49,7 @@ export interface JournalEntry { id: string; ts: number; ref: string; memo: strin
 export type TxType =
   | 'deposit' | 'withdrawal' | 'transfer_out' | 'transfer_in' | 'fx' | 'crypto_buy' | 'crypto_sell'
   | 'crypto_send' | 'crypto_receive' | 'onramp' | 'offramp' | 'card' | 'card_topup' | 'pos' | 'fee' | 'refund' | 'adjustment'
+  | 'loan_disbursement' | 'loan_payment' | 'anticipation'
 
 export type TxStatus = 'completed' | 'pending_review' | 'blocked' | 'failed' | 'reversed' | 'rejected'
 
@@ -147,7 +148,7 @@ export interface Merchant {
   name: string
   taxId: string
   mcc: string
-  settlementAsset: 'USDT' | 'USDC' | 'DEPIX'
+  settlementAsset: 'USDT' | 'USDC' | 'DEPIX' | 'BTC'
   /** network the merchant receives stablecoins on */
   settlementNetwork?: string
   terminals: Terminal[]
@@ -220,6 +221,13 @@ export interface RulesConfig {
   ctrUSD: number
   usTravelUSD: number
   euUnhostedEUR: number
+  ukAppGBP: number
+  deCashEUR: number
+  /** smurfing detection */
+  smurfWindowH: number
+  smurfMinParties: number
+  smurfMaxUSD: number
+  smurfAggUSD: number
   enabled: Record<string, boolean>
 }
 
@@ -258,6 +266,54 @@ export interface Ticket {
   tags: string[]
 }
 
+export type LoanProduct = 'micro' | 'personal' | 'working_capital'
+export interface Installment { n: number; due: number; amount: number; principal: number; interest: number; paidAt?: number; late?: number }
+export interface Loan {
+  id: string
+  userId: string
+  product: LoanProduct
+  asset: 'BRL' | 'EUR' | 'GBP' | 'USD'
+  principal: number
+  /** monthly nominal rate, % */
+  rate: number
+  term: number
+  installment: number
+  /** IOF (BR) or other upfront taxes */
+  tax: number
+  /** origination fee (TAC) */
+  fee: number
+  /** total effective cost, % per year */
+  cet: number
+  purpose: string
+  score: number
+  status: 'active' | 'paid' | 'overdue' | 'rejected' | 'written_off'
+  createdAt: number
+  schedule: Installment[]
+  decision?: string[]
+}
+
+export interface Receivable {
+  id: string
+  ownerId: string
+  kind: 'card' | 'boleto'
+  /** card: brand + installment; boleto: payer */
+  source: string
+  /** card acquirer / registry (CERC, TAG, CIP) or boleto bank */
+  registry: string
+  brand?: 'VISA' | 'MASTERCARD' | 'ELO' | 'AMEX' | 'HIPERCARD'
+  installment?: string
+  payer?: string
+  payerDoc?: string
+  barcode?: string
+  gross: number
+  due: number
+  createdAt: number
+  status: 'scheduled' | 'anticipated' | 'settled' | 'overdue'
+  anticipatedAt?: number
+  discount?: number
+  net?: number
+}
+
 export interface DB {
   version: number
   users: User[]
@@ -274,5 +330,7 @@ export interface DB {
   rules: RulesConfig
   reports: RegReport[]
   tickets: Ticket[]
+  loans: Loan[]
+  receivables: Receivable[]
   savedBeneficiaries: { id: string; userId: string; name: string; rail: string; account: string; country: string; asset: Fiat }[]
 }

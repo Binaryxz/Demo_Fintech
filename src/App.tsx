@@ -39,6 +39,10 @@ import Rules from './pages/admin/Rules'
 import PosAdmin from './pages/admin/PosAdmin'
 import AuditLog from './pages/admin/AuditLog'
 import Treasury from './pages/admin/Treasury'
+import Smurfing from './pages/admin/Smurfing'
+import CreditAdmin from './pages/admin/CreditAdmin'
+import Credit from './pages/app/Credit'
+import Receivables from './pages/app/Receivables'
 
 function Guard({ children, staff }: { children: ReactNode; staff?: boolean }) {
   const s = useSession()
@@ -72,6 +76,8 @@ export default function App() {
           <Route path="ramp" element={<Ramp />} />
           <Route path="cards" element={<Cards />} />
           <Route path="pos" element={<Pos />} />
+          <Route path="credit" element={<Credit />} />
+          <Route path="receivables" element={<Receivables />} />
           <Route path="business" element={<Business />} />
           <Route path="activity" element={<Activity />} />
           <Route path="security" element={<Security />} />
@@ -94,6 +100,8 @@ export default function App() {
           <Route path="cards" element={<CardsAdmin />} />
           <Route path="support" element={<SupportDesk />} />
           <Route path="regulatory" element={<Regulatory />} />
+          <Route path="smurfing" element={<Smurfing />} />
+          <Route path="credit" element={<CreditAdmin />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

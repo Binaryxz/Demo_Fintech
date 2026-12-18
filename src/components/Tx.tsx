@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from 'react'
-import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CreditCard, QrCode, Repeat, Bitcoin, ShieldAlert, Wrench, Download } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, CreditCard, QrCode, Repeat, Bitcoin, ShieldAlert, Wrench, Download, HandCoins, CalendarClock } from 'lucide-react'
 import type { Tx } from '../lib/types'
 import { fmtDate, fmtMoney, useT } from '../lib/i18n'
 import { Modal, Row, Status, Copy } from './ui'
@@ -11,11 +11,11 @@ export function txIcon(t: Tx) {
     deposit: <ArrowDownLeft size={18} />, transfer_in: <ArrowDownLeft size={18} />, crypto_receive: <ArrowDownLeft size={18} />,
     transfer_out: <ArrowUpRight size={18} />, withdrawal: <ArrowUpRight size={18} />, crypto_send: <ArrowUpRight size={18} />,
     fx: <ArrowLeftRight size={18} />, crypto_buy: <Bitcoin size={18} />, crypto_sell: <Bitcoin size={18} />, card: <CreditCard size={18} />, card_topup: <CreditCard size={18} />,
-    pos: <QrCode size={18} />, onramp: <Repeat size={18} />, offramp: <Repeat size={18} />, adjustment: <Wrench size={18} />,
+    pos: <QrCode size={18} />, loan_disbursement: <HandCoins size={18} />, loan_payment: <HandCoins size={18} />, anticipation: <CalendarClock size={18} />, onramp: <Repeat size={18} />, offramp: <Repeat size={18} />, adjustment: <Wrench size={18} />,
   }
   return m[t.type] ?? <ArrowLeftRight size={18} />
 }
-export const isCredit = (t: Tx) => ['deposit', 'transfer_in', 'crypto_receive', 'pos'].includes(t.type)
+export const isCredit = (t: Tx) => ['deposit', 'transfer_in', 'crypto_receive', 'pos', 'loan_disbursement', 'anticipation'].includes(t.type)
 
 export function TxRow({ tx, onClick, showUser }: { tx: Tx; onClick?: () => void; showUser?: string }) {
   const { t } = useT()

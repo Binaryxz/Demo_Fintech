@@ -4,6 +4,7 @@ import { getDB, mutate, uid, A, postJournal, audit } from './store'
 import { deposit, exchange, sendFiat, sendCrypto, cardPurchase, issueCard, topUpCard, onRamp, offRamp, createCharge, settleCharge, MERCHANTS } from './engine'
 import { scoreOnboarding, screenName } from './compliance'
 import { createTicket } from './support'
+import { contractLoan, payInstallment, seedReceivables, refreshLoanStatuses } from './credit'
 import type { Asset } from './assets'
 
 const DAY = 86_400_000
@@ -22,6 +23,7 @@ const PEOPLE: [string, string, string][] = [
   ['Valentina Rossi', 'AR', 'valer'], ['Oliver Smith', 'GB', 'olis'], ['Ana Beatriz Lima', 'BR', 'anabia'], ['Diego Fernández', 'CO', 'diegof'],
   ['Hannah Müller', 'DE', 'hannahm'], ['Rafael Souza', 'BR', 'rafas'], ['Chen Jie 陈杰', 'CN', 'chenj'], ['Lucía Torres', 'UY', 'luciat'],
   ['Viktor Drakonov', 'RU', 'vdrak'], ['Pedro Alves', 'BR', 'pedroa'], ['Isabela Rocha', 'BR', 'isarocha'], ['Kenji Watanabe', 'JP', 'kenjiw'],
+  ['Amelia Clarke', 'GB', 'ameliac'], ['Lukas Becker', 'DE', 'lukasb'],
 ]
 
 function mkUser(p: Partial<User> & { name: string; email: string; country: string; tag: string }, password = 'Passw0rd!', pin = '1234'): User {
@@ -59,7 +61,8 @@ export function defaultRules(): DB['rules'] {
     sanctionsList: ['Viktor Drakonov', 'Omega Shell Holdings', 'Black Sea Logistics Ltd', 'Kim Sung-ho Trading', 'Ahmad Rezaei Exchange', 'Northwind Arms Corp', 'Golden Crescent MSB', 'Lazarus Digital Assets'],
     blacklistedAddresses: ['0x8589427373d6d84e98730d7795d8f6f8731fda16', '0x722122dF12D4e14e13Ac3b6895a86e84145b6967', 'TXmixerTornadoClusterBadAddr0001', 'bc1qdarknetmarketcluster0000000000000'],
     limitsByLevel: { 0: 0, 1: 1000, 2: 50000, 3: 500000 },
-    pixNightLimitBRL: 1000, coeBRL: 50000, in1888BRL: 30000, ctrUSD: 10000, usTravelUSD: 3000, euUnhostedEUR: 1000,
+    pixNightLimitBRL: 1000, coeBRL: 50000, in1888BRL: 30000, ctrUSD: 10000, usTravelUSD: 3000, euUnhostedEUR: 1000, ukAppGBP: 1000, deCashEUR: 10000,
+    smurfWindowH: 72, smurfMinParties: 5, smurfMaxUSD: 2500, smurfAggUSD: 5000,
     enabled: {},
   }
 }
@@ -76,7 +79,7 @@ export function seedBase(): DB {
   const users: User[] = [customer, merchantU, admin, compl, sup]
   PEOPLE.forEach(([name, country, tag], i) => {
     const statuses: User['kycStatus'][] = ['approved', 'approved', 'approved', 'pending', 'approved', 'review', 'approved', 'approved', 'approved', 'pending', 'approved', 'approved', 'approved', 'approved', 'approved', 'rejected', 'review', 'approved', 'approved', 'approved']
-    const k = statuses[i]
+    const k = statuses[i] ?? 'approved'
     users.push(mkUser({
       name, country, tag, email: `${tag}@mail.com`, kycStatus: k, kycLevel: k === 'approved' ? (i % 5 === 0 ? 3 : 2) : 0,
       status: k === 'approved' ? 'active' : k === 'rejected' ? 'closed' : 'pending', tier: (['standard', 'plus', 'premium', 'metal', 'standard'] as const)[i % 5],
@@ -123,7 +126,7 @@ export function seedBase(): DB {
   }
 
   const db: DB = {
-    version: 3, users, txs: [], journal: [], balances: {}, cards: [], kyc, alerts: [], merchants: [merchant], charges: [], audit: [], reports: [], tickets: [], savedBeneficiaries: [
+    version: 3, users, txs: [], journal: [], balances: {}, cards: [], kyc, alerts: [], merchants: [merchant], charges: [], audit: [], reports: [], tickets: [], loans: [], receivables: [], savedBeneficiaries: [
       { id: uid('ben'), userId: customer.id, name: 'Ana Souza', rail: 'PIX', account: 'ana.souza@email.com', country: 'BR', asset: 'BRL' },
       { id: uid('ben'), userId: customer.id, name: 'Pedro Lopes (Lisboa)', rail: 'SEPA', account: 'PT50 0002 0123 1234 5678 9015 4', country: 'PT', asset: 'EUR' },
       { id: uid('ben'), userId: customer.id, name: 'Shenzhen Tech Supplies Co.', rail: 'SWIFT', account: 'CN12 BKCH 0000 1234 5678 90', country: 'CN', asset: 'CNY' },
@@ -216,6 +219,26 @@ export function populate() {
   safe(() => sendCrypto(hannah.id, 'USDC', 1_500, 'Base', '0x' + 'ab12'.repeat(10), { name: 'Hannah Müller', country: 'DE', vasp: 'Self-hosted' }, t(1.5)))
   const oli = by('olis')
   safe(() => sendFiat({ userId: oli.id, asset: 'GBP', amount: 300, rail: 'FPS', beneficiary: { name: 'John Smith', account: '04-00-04 12345678', country: 'GB' }, ts: t(1) }))
+  // UK: first FPS payment to a new payee above the APP-scam threshold -> held + DAML draft
+  safe(() => sendFiat({ userId: by('ameliac').id, asset: 'GBP', amount: 2_400, rail: 'FPS', beneficiary: { name: 'Crypto Yield Partners Ltd', account: '20-32-06 55667788', country: 'GB' }, reference: 'Investment', ts: t(0.6) }))
+  // Germany: cash deposit >= EUR 10,000 -> GwG identification + Verdachtsmeldung draft
+  safe(() => deposit(hannah.id, 'EUR', 12_500, 'CASH', 'Bareinzahlung Filiale Berlin', t(0.8)))
+
+  // ---- smurfing scenarios (business hours, so the BCB night-time PIX limit does not interfere)
+  const bh = (daysAgo: number, hour: number, min = 0) => { const x = new Date(Date.now() - daysAgo * DAY); x.setHours(hour, min, 0, 0); return Math.min(x.getTime(), Date.now() - 60_000) }
+  // fan-in: many distinct senders pay just under R$ 5k into one account, then funds leave
+  const pedro = by('pedroa')
+  const senders = ['Lucas Andrade', 'Bruna Teixeira', 'Felipe Moraes', 'Camila Duarte', 'Rodrigo Pires', 'Juliana Matos', 'Gustavo Leal', 'Patrícia Nogueira', 'André Barros']
+  senders.forEach((n, k) => safe(() => deposit(pedro.id, 'BRL', 4_850 + (k % 3) * 40, 'PIX', n, bh(2, 9, k * 35))))
+  safe(() => exchange(pedro.id, 'BRL', 'USDT', 30_000, bh(1, 10)))
+  // fan-out: one account splits a large balance into many PIX just below R$ 5k
+  const isa = by('isarocha')
+  deposit(isa.id, 'BRL', 60_000, 'TED', 'Venda de imóvel', bh(3, 11), { skipScreen: true })
+  const bens = ['Marcos Vieira', 'Sandra Lopes', 'Tiago Freitas', 'Renata Campos', 'Diego Araújo', 'Paula Mendes', 'Caio Rezende']
+  bens.forEach((n, k) => safe(() => sendFiat({ userId: isa.id, asset: 'BRL', amount: 4_900 - k * 15, rail: 'PIX', beneficiary: { name: n, account: `${n.split(' ')[0].toLowerCase()}.${k}@pix.com`, country: 'BR' }, ts: bh(3, 13, k * 20) })))
+  // convergence: unrelated customers pay the same shell beneficiary
+  for (const [tag, k] of [['anabia', 0], ['mari', 1], ['rafas', 2], ['pedroa', 3], ['isarocha', 4]] as const) safe(() => sendFiat({ userId: by(tag).id, asset: 'BRL', amount: 3_900 + k * 25, rail: 'PIX', beneficiary: { name: 'Loja Fantasma Comércio ME', account: '44.555.666/0001-77', country: 'BR' }, reference: 'Pedido', ts: bh(1, 14, k * 45) }))
+
   // support tickets
   mutate((dd) => {
     const lt = dd.txs.find((x) => x.userId === lucas.id && x.rail === 'PIX' && x.type === 'transfer_out')
@@ -232,13 +255,31 @@ export function populate() {
   // merchant POS history
   const m = getDB().merchants[0]
   const methods = ['PIX', 'DEBIT', 'PIX', 'CREDIT', 'DEBIT', 'PIX', 'CREDIT', 'PIX'] as const
+  const setSettle = (a: Merchant['settlementAsset'], net: string) => mutate((dd) => { dd.merchants = dd.merchants.map((x) => (x.id === m.id ? { ...x, settlementAsset: a, settlementNetwork: net } : x)) })
   for (let k = 0; k < 24; k++) {
+    // a few recent PIX sales settled straight into BTC over Lightning
+    if (k === 0) setSettle('BTC', 'Lightning')
+    if (k === 5) setSettle('USDT', 'Tron (TRC-20)')
     const method = methods[k % methods.length]
     const c = createCharge(m.id, m.terminals[k % 2].id, Math.round((18 + Math.random() * 260) * 100) / 100, method, { installments: method === 'CREDIT' && k % 3 === 0 ? 3 : 1 })
     mutate((dd) => { const i = dd.charges.findIndex((x) => x.id === c.id); dd.charges[i] = { ...dd.charges[i], createdAt: t(k * 0.6) } })
     if (k % 9 !== 4) settleCharge(c.id, t(k * 0.6) + 40_000)
     else mutate((dd) => { const i = dd.charges.findIndex((x) => x.id === c.id); dd.charges[i] = { ...dd.charges[i], status: 'expired' } })
   }
+  // ---- credit & microcredit book
+  safe(() => { const l = contractLoan(lucas.id, { product: 'personal', amount: 18_000, term: 12, purpose: 'education' }, t(75)); payInstallment(l.id, t(45)); payInstallment(l.id, t(15)) })
+  safe(() => { const l = contractLoan(by('anabia').id, { product: 'micro', amount: 2_500, term: 6, purpose: 'stock' }, t(100)); payInstallment(l.id, t(70)) })
+  safe(() => { const l = contractLoan(by('joaop').id, { product: 'personal', amount: 3_000, term: 12, purpose: 'personal' }, t(40)); payInstallment(l.id, t(10)) })
+  safe(() => contractLoan(by('ameliac').id, { product: 'personal', amount: 1_500, term: 6, purpose: 'debt' }, t(20)))
+  safe(() => { const l = contractLoan(by('lukasb').id, { product: 'personal', amount: 4_000, term: 12, purpose: 'equipment' }, t(50)); payInstallment(l.id, t(20)) })
+  safe(() => contractLoan(by('hannahm').id, { product: 'micro', amount: 800, term: 4, purpose: 'equipment' }, t(9)))
+  safe(() => { const l = contractLoan(by('lina').id, { product: 'micro', amount: 3_000, term: 3, purpose: 'stock' }, t(130)); payInstallment(l.id, t(100)); payInstallment(l.id, t(70)); payInstallment(l.id, t(40)) })
+  safe(() => contractLoan(by('vdrak').id, { product: 'personal', amount: 5_000, term: 12, purpose: 'personal' }, t(3)))
+  safe(() => contractLoan(getDB().merchants[0].ownerId, { product: 'working_capital', amount: 40_000, term: 12, purpose: 'stock' }, t(25)))
+  // ---- receivables schedule for the merchant (card agenda + boletos)
+  seedReceivables(getDB().merchants[0].ownerId)
+  refreshLoanStatuses('system')
+
   mutate((dd) => {
     dd.users = dd.users.map((u) => u.role === 'customer' || u.role === 'merchant' ? u : { ...u, totpSecret: randomBase32() })
     audit(dd, 'system', 'SEED_COMPLETE', 'db', `${dd.txs.length} transactions simulated`)

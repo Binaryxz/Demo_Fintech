@@ -18,17 +18,23 @@ const refFor = (type: ReportType) => {
   if (type.startsWith('FINCEN')) return `BSA-${new Date().getFullYear()}${n}`
   if (type === 'OFAC_BLOCKED') return `OFAC-${n}`
   if (type === 'FATCA_8966') return `IRS-8966-${n}`
+  if (type === 'UK_SAR' || type === 'UK_DAML') return `UKFIU-${type === 'UK_DAML' ? 'DAML' : 'SAR'}-${n}`
+  if (type === 'UK_OFSI') return `OFSI-${n}`
+  if (type === 'UK_CARF') return `HMRC-CARF-${n}`
+  if (type === 'DE_TRANSPARENZ') return `TR-UM-${n}`
+  if (type === 'DE_BAFIN_KRYPTO') return `BAFIN-MVP-${n}`
+  if (type === 'DE_VERDACHT') return `FIU-DE-goAML-${n}`
   return `goAML-${n}`
 }
 
 export default function Regulatory() {
   const { t } = useT()
   const { db } = useStaff()
-  const [tab, setTab] = useState<'BR' | 'EU' | 'US' | 'reports'>('BR')
+  const [tab, setTab] = useState<'BR' | 'EU' | 'DE' | 'GB' | 'US' | 'reports'>('BR')
   const drafts = db.reports.filter((r) => r.status === 'draft').length
   return (
     <div className="fade-up">
-      <PageHeader title={t('adm.regulatory')} sub={t('adm.regulatorySub')} right={<Tabs value={tab} onChange={setTab} items={[{ v: 'BR', label: '🇧🇷 Brasil' }, { v: 'EU', label: '🇪🇺 Europa' }, { v: 'US', label: '🇺🇸 USA' }, { v: 'reports', label: `${t('adm.reports')} (${drafts})` }]} />} />
+      <PageHeader title={t('adm.regulatory')} sub={t('adm.regulatorySub')} right={<Tabs value={tab} onChange={setTab} items={[{ v: 'BR', label: '🇧🇷 Brasil' }, { v: 'EU', label: '🇪🇺 Europa' }, { v: 'DE', label: '🇩🇪 Deutschland' }, { v: 'GB', label: '🇬🇧 UK' }, { v: 'US', label: '🇺🇸 USA' }, { v: 'reports', label: `${t('adm.reports')} (${drafts})` }]} />} />
       {tab === 'reports' ? <Reports /> : <JurPanel code={tab} />}
     </div>
   )
@@ -45,7 +51,7 @@ function JurPanel({ code }: { code: Exclude<Jur, 'INTL'> }) {
   const vol = db.txs.filter((x) => ids.has(x.userId) && x.status === 'completed' && x.ts > Date.now() - 30 * 86400000).reduce((s, x) => s + x.usd, 0)
   const iof = -(db.balances['L:tax:IOF'] ? Object.entries(db.balances['L:tax:IOF']).reduce((s, [a, v]) => s + convert(v ?? 0, a as any, 'BRL'), 0) : 0)
 
-  const generate = (kind: 'in1888' | 'dac8' | 'fatca') => {
+  const generate = (kind: 'in1888' | 'dac8' | 'fatca' | 'carf' | 'bafin') => {
     let n = 0
     mutate((d) => {
       const since = Date.now() - 30 * 86400000
@@ -55,6 +61,8 @@ function JurPanel({ code }: { code: Exclude<Jur, 'INTL'> }) {
         const push = (type: ReportType, narrative: string, usd: number) => { n++; d.reports.unshift({ id: uid('rpt'), ts: Date.now(), type, jurisdiction: code, userId: u.id, amountUSD: usd, status: 'draft', narrative }) }
         if (kind === 'in1888' && brl > 0) push('RFB_IN1888', `Declaração mensal IN 1.888 — ${u.name} (CPF ${u.docNumber ?? 'n/d'}): ${txs.length} operações, R$ ${brl.toFixed(2)}${brl > d.rules.in1888BRL ? ' (acima do limite de reporte individual)' : ''}.`, brl / convert(1, 'USD', 'BRL'))
         if (kind === 'dac8' && txs.length) push('DAC8', `DAC8/CARF annual — ${u.name}: ${txs.length} crypto-asset transactions, gross EUR ${convert(txs.reduce((s, x) => s + x.usd, 0), 'USD', 'EUR').toFixed(2)}.`, txs.reduce((s, x) => s + x.usd, 0))
+        if (kind === 'carf' && txs.length) push('UK_CARF', `HMRC CARF return - ${u.name}: ${txs.length} cryptoasset transactions, gross GBP ${convert(txs.reduce((s, x) => s + x.usd, 0), 'USD', 'GBP').toFixed(2)}.`, txs.reduce((s, x) => s + x.usd, 0))
+        if (kind === 'bafin' && txs.length) push('DE_BAFIN_KRYPTO', `BaFin Meldung Kryptoverwahrung - ${u.name}: ${txs.length} Transaktionen, Volumen EUR ${convert(txs.reduce((s, x) => s + x.usd, 0), 'USD', 'EUR').toFixed(2)} (MiCA/KMAG).`, txs.reduce((s, x) => s + x.usd, 0))
         if (kind === 'fatca') push('FATCA_8966', `FATCA 8966 — US person ${u.name}; account balance reported.`, 0)
       }
       audit(d, me.email, 'REG_BATCH_GENERATED', code, `${kind}: ${n}`)
@@ -105,6 +113,8 @@ function JurPanel({ code }: { code: Exclude<Jur, 'INTL'> }) {
           <div className="space-y-2">
             {code === 'BR' && <button onClick={() => generate('in1888')} className="btn-ghost w-full justify-start">IN RFB 1.888 — {t('adm.monthlyFile')}</button>}
             {code === 'EU' && <button onClick={() => generate('dac8')} className="btn-ghost w-full justify-start">DAC8 / CARF — {t('adm.annualFile')}</button>}
+            {code === 'DE' && <><button onClick={() => generate('dac8')} className="btn-ghost w-full justify-start">DAC8 → BZSt — {t('adm.annualFile')}</button><button onClick={() => generate('bafin')} className="btn-ghost w-full justify-start">BaFin · Kryptoverwahrung (KWG/KMAG) — {t('adm.quarterlyFile')}</button></>}
+            {code === 'GB' && <button onClick={() => generate('carf')} className="btn-ghost w-full justify-start">HMRC CARF — {t('adm.annualFile')}</button>}
             {code === 'US' && <button onClick={() => generate('fatca')} className="btn-ghost w-full justify-start">FATCA Form 8966 — {t('adm.annualFile')}</button>}
             <div className="text-[11px] text-ink-400">{t('adm.batchInfo')}</div>
           </div>
@@ -143,7 +153,7 @@ function Reports() {
   return (
     <div className="card card-pad">
       <div className="flex flex-wrap gap-3 mb-4">
-        <select className="input !w-auto" value={jur} onChange={(e) => setJur(e.target.value)}><option value="">{t('adm.jurisdiction')}</option>{['BR', 'EU', 'US', 'INTL'].map((j) => <option key={j}>{j}</option>)}</select>
+        <select className="input !w-auto" value={jur} onChange={(e) => setJur(e.target.value)}><option value="">{t('adm.jurisdiction')}</option>{['BR', 'EU', 'DE', 'GB', 'US', 'INTL'].map((j) => <option key={j}>{j}</option>)}</select>
         <select className="input !w-auto" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Status</option>{['draft', 'filed', 'acknowledged'].map((s) => <option key={s} value={s}>{t('st.' + s)}</option>)}</select>
       </div>
       <div className="overflow-x-auto">
